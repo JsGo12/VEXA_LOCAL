@@ -26,7 +26,7 @@ from vexa.permissions import policy
 LOGGER = logging.getLogger(__name__)
 DUE_SOON_DAYS = 3
 KEEP_READ_DAYS = 60
-ICONS = {"mensaje": "✉", "asignacion": "§", "nota": "✎", "avance": "▲", "fecha": "◷", "documentos": "▤",
+ICONS = {"mensaje": "✉", "asignacion": "⇄", "nota": "✎", "avance": "▲", "fecha": "◷", "documentos": "▤",
          "vence_pronto": "⏳", "vencido": "!"}
 
 

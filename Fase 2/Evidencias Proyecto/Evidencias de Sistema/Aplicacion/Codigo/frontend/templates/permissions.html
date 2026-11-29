@@ -93,14 +93,14 @@
     {% if cases|length > 6 %}<input type="search" class="picker-search" data-filter-list="caseList" placeholder="Buscar caso…" aria-label="Buscar caso">{% endif %}
     <ul class="side-list" id="caseList">{% for c in cases %}
       <li data-search="{{ (c.title ~ ' ' ~ (c.reference or ''))|lower }}"><a class="side-item{% if case_id == c.id %} is-active{% endif %}" href="{{ url_for('access.page', mode='documentos', case_id=c.id) }}">
-        <span class="case-icon">§</span><span class="side-text"><strong>{{ c.title }}</strong><small>{{ c.reference or ('#' ~ c.id) }} · {{ c.document_count }} documento(s)</small></span></a></li>
+        <span class="case-icon"><span class="case-glyph" aria-hidden="true"></span></span><span class="side-text"><strong>{{ c.title }}</strong><small>{{ c.reference or ('#' ~ c.id) }} · {{ c.document_count }} documento(s)</small></span></a></li>
     {% else %}<li class="empty-inline">No hay casos en tu alcance.</li>{% endfor %}</ul>
   </aside>
 
   <section class="perm-main">
   {% if current_case %}
     <div class="panel perm-hero">
-      <span class="case-icon perm-case-icon">§</span>
+      <span class="case-icon perm-case-icon"><span class="case-glyph" aria-hidden="true"></span></span>
       <div class="perm-hero-text"><h2>{{ current_case.title }}</h2><p>{{ current_case.reference or ('Caso #' ~ current_case.id) }} · Responsable: {{ current_case.team_name or current_case.assignee_name }}</p></div>
       <div class="perm-stats"><div><strong>{{ documents|length }}</strong><span>documentos</span></div><div><strong>{{ documents|selectattr('restricted')|list|length }}</strong><span>restringidos</span></div></div>
       <a class="action-btn action-btn-ghost" href="{{ url_for('cases.case_workspace', case_id=current_case.id) }}">Abrir caso →</a>

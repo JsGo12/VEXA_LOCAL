@@ -11,7 +11,7 @@
 {# Resumen compacto: al hacer clic se abre el expediente completo (resumen, documentos y descarga). #}
 <div class="case-top-row">
 <button type="button" class="summary-card" data-open-dialog="caseDialog" aria-haspopup="dialog">
-  <span class="summary-card-icon">§</span>
+  <span class="summary-card-icon"><span class="case-glyph" aria-hidden="true"></span></span>
   <span class="summary-card-body">
     <span class="eyebrow">RESUMEN DEL EXPEDIENTE</span>
     <span class="summary-card-text">{{ case_summary or 'Este caso todavía no tiene resumen ni documentos con texto extraíble.' }}</span>

@@ -3,7 +3,7 @@
 {% block content %}
 {% from '_people_picker.html' import people_picker %}{% from '_case_collection.html' import case_collection with context %}
 {% set TAB_INFO = {
-  'casos': ('§', 'Casos', cases|length, 'Crear, asignar y abrir casos'),
+  'casos': ('▤', 'Casos', cases|length, 'Crear, asignar y abrir casos'),
   'usuarios': ('◉', 'Usuarios', users|length, 'Cuentas, roles y contraseñas'),
   'equipos': ('◎', 'Equipos', teams|length, 'Grupos de abogados'),
   'supervision': ('⚑', 'Supervisión', chiefs|length, 'Abogados a cargo de cada jefe'),
