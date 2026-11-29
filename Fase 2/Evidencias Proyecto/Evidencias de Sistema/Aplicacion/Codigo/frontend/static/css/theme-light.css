@@ -114,3 +114,24 @@ html[data-theme="light"] .status-en_revision { color: var(--teal); border-color:
 html[data-theme="light"] .status-cerrado { color: var(--green); border-color: #b6e3cb; background: #e6f6ee; }
 html[data-theme="light"] .status-pendiente { border-color: #f0d49c; background: #fdf3e0; }
 html[data-theme="light"] .status-en_curso { border-color: #cfd1fb; background: #eef0ff; }
+
+/* ------------------------------------------------- animación del cambio de tema (js/theme.js) */
+/* View Transitions: el tema nuevo aparece en un círculo que crece desde el botón ☀/☾. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: vexa-theme-reveal .6s cubic-bezier(.4, 0, .2, 1); }
+@keyframes vexa-theme-reveal {
+  from { clip-path: circle(0 at var(--theme-x, 100%) var(--theme-y, 0)); }
+  to { clip-path: circle(var(--theme-r, 150%) at var(--theme-x, 100%) var(--theme-y, 0)); }
+}
+/* Sin View Transitions: los colores cambian con suavidad. */
+html.theme-fading, html.theme-fading *, html.theme-fading *::before, html.theme-fading *::after {
+  transition: background-color .4s ease, color .4s ease, border-color .4s ease, box-shadow .4s ease !important;
+}
+/* El ícono del botón gira al cambiar. */
+[data-theme-icon] { display: inline-block; }
+[data-theme-icon].is-turning { animation: vexa-theme-icon .6s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes vexa-theme-icon { from { transform: rotate(-120deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) { animation: none; }
+  [data-theme-icon].is-turning { animation: none; }
+}

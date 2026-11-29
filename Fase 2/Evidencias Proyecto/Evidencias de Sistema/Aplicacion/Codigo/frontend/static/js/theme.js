@@ -14,13 +14,38 @@
       if (icon) icon.textContent = light ? '☾' : '☀';
     });
   };
+  // Animación del cambio: un círculo crece desde el botón y descubre el tema nuevo (View Transitions).
+  // Sin esa API, los colores cambian con una transición suave; con "reducir movimiento", sin animación.
+  const animate = (button, change) => {
+    const root = document.documentElement;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return; }
+    const icon = button.querySelector('[data-theme-icon]');
+    if (icon) {
+      icon.classList.remove('is-turning');
+      void icon.offsetWidth;                     // reinicia la animación del ícono si se pulsa seguido
+      icon.classList.add('is-turning');
+    }
+    if (!document.startViewTransition) {
+      root.classList.add('theme-fading');
+      change();
+      setTimeout(() => root.classList.remove('theme-fading'), 450);
+      return;
+    }
+    const box = button.getBoundingClientRect();
+    const x = box.left + box.width / 2, y = box.top + box.height / 2;
+    root.style.setProperty('--theme-x', `${x}px`);
+    root.style.setProperty('--theme-y', `${y}px`);
+    root.style.setProperty('--theme-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+    document.startViewTransition(change);
+  };
+
   apply(read());
   document.addEventListener('DOMContentLoaded', () => {
     apply(document.documentElement.dataset.theme);
     document.querySelectorAll('[data-theme-toggle]').forEach(button => button.addEventListener('click', () => {
       const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
       save(next);
-      apply(next);
+      animate(button, () => apply(next));
     }));
   });
 })();
