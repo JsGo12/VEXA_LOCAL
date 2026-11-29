@@ -1,4 +1,5 @@
 {% extends 'base.html' %}{% block title %}Panel del abogado jefe · VEXA{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">{% endblock %}
 {% block content %}{% from '_case_collection.html' import case_collection with context %}
 <div class="page-heading"><div><span class="eyebrow">ABOGADO/A JEFE</span><h1>Panel de la firma</h1><p>Supervisa los expedientes, administra el equipo y consulta información autorizada de la firma.</p></div><span class="local-badge">● Servidor privado</span></div>
 <div class="stat-row">

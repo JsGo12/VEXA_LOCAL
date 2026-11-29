@@ -139,6 +139,8 @@
 .deadline-text.deadline-vencido { color: var(--red); background: none; }
 .deadline-text.deadline-pronto { color: #f2c77b; background: none; }
 .case-table td { font-size: 12px; }
+.case-table td[data-label="Avance"] { white-space: nowrap; }
+.case-table td[data-label="Avance"] .progress-meter { width: 72px; margin-right: 8px; vertical-align: middle; }
 /* Semáforo de vencimientos del panel de seguimiento */
 .deadline-vencido { --deadline: var(--red); background: #ff94940d; }
 .deadline-pronto { --deadline: #f2c77b; background: #f2c77b0d; }
