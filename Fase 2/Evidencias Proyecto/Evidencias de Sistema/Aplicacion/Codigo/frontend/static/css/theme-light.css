@@ -135,3 +135,10 @@ html.theme-fading, html.theme-fading *, html.theme-fading *::before, html.theme-
   ::view-transition-new(root) { animation: none; }
   [data-theme-icon].is-turning { animation: none; }
 }
+
+/* Tarjetas de casos en tema claro */
+html[data-theme="light"] .case-card { background: linear-gradient(160deg, color-mix(in srgb, var(--deadline) 6%, #fff) 0, #fff 45%); }
+html[data-theme="light"] .case-card:hover { box-shadow: 0 14px 30px #1a234018; }
+html[data-theme="light"] .cc-meta { background: #f4f6fb; }
+html[data-theme="light"] .cc-avatar { color: #1d6b4a; background: #dff3ea; }
+html[data-theme="light"] .cc-avatar.is-team { color: #4c50d6; background: #e8e9ff; }

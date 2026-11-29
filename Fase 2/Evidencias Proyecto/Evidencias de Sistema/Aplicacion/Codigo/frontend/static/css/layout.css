@@ -319,6 +319,51 @@ html[data-theme="light"] .idle-banner { background: #fff8e6; color: #7a5200; bor
 .auth-logo small { display: block; margin-top: 6px; color: #8fb0ff; font: 700 11px 'DM Sans', sans-serif; letter-spacing: .5em; }
 html[data-theme="light"] .auth-logo small { color: #2a4bd7; }
 
+/* ------------------------------------------------------------------ tarjetas de casos (_case_collection.html)
+   Ícono del caso arriba a la izquierda, plazo y referencia; título, resumen, avance, responsable/fecha y pie.
+   El color del plazo (--deadline) pinta el ícono, la etiqueta, la franja izquierda y la fecha. */
+.case-card { --deadline: var(--muted); position: relative; display: flex; flex-direction: column; gap: 12px;
+  padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 16px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--deadline) 7%, var(--panel)) 0, var(--panel) 42%); overflow: hidden;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.case-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--deadline); }
+.case-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--deadline) 45%, var(--line)); box-shadow: 0 14px 30px #00000038; }
+.case-card--vencido { --deadline: var(--red); }
+.case-card--pronto { --deadline: var(--amber, #f2c77b); }
+.case-card--al_dia { --deadline: var(--green); }
+.case-card--cerrado { --deadline: var(--muted); }
+.cc-top { display: flex; align-items: center; gap: 10px; }
+.cc-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 19px;
+  color: var(--deadline); background: color-mix(in srgb, var(--deadline) 14%, transparent); border: 1px solid color-mix(in srgb, var(--deadline) 28%, transparent); }
+.cc-deadline { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 10px; font-weight: 700; white-space: nowrap;
+  color: var(--deadline); background: color-mix(in srgb, var(--deadline) 12%, transparent); }
+.cc-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.cc-ref { margin-left: auto; font-size: 10px; color: var(--muted); border: 1px solid var(--line); padding: 3px 8px; border-radius: 7px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.case-card .cc-title { margin: 2px 0 0; font: 700 15px/1.35 Manrope, sans-serif; letter-spacing: -.01em;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
+.cc-summary { margin: -6px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; min-height: 1.5em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-progress { display: grid; gap: 7px; }
+.cc-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cc-progress-row strong { font: 800 13px Manrope, sans-serif; }
+.case-card .cc-bar { max-width: none; width: 100%; height: 7px; }
+.cc-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px; border-radius: 11px;
+  background: color-mix(in srgb, var(--text) 4%, transparent); }
+.cc-field { display: grid; gap: 5px; min-width: 0; }
+.cc-field small { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.cc-field-end { justify-items: end; text-align: right; }
+.cc-who { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; font-weight: 600; }
+.cc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-avatar { flex-shrink: 0; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: 9px; font-weight: 800; color: #9ce0be; background: #31504a; }
+.cc-avatar.is-team { color: #cac7ff; background: #413d69; }
+.cc-date { display: grid; justify-items: end; font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 1.25; }
+.cc-date em { font-style: normal; font-weight: 500; font-size: 10px; color: var(--muted); }
+.case-card--vencido .cc-date, .case-card--pronto .cc-date { color: var(--deadline); }
+.cc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.cc-docs { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.case-card .card-actions { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0; }
+.case-card .button, .case-card .action-btn { width: auto; margin-top: 0; padding: 7px 12px; font-size: 11px; white-space: nowrap; }
+.case-card .cc-icon-btn { padding: 7px 10px; }
 /* Ícono de expediente (img/caso.svg como máscara: toma el color del texto) */
 .case-glyph { display: inline-block; width: 1.1em; height: 1.1em; background: currentColor; vertical-align: -.15em;
   -webkit-mask: url("../img/caso.svg") center / contain no-repeat; mask: url("../img/caso.svg") center / contain no-repeat; }
