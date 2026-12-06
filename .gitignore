@@ -42,9 +42,7 @@ node_modules/
 **/desktop/electron/release/
 
 # Editores / IDE
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
+.vscode/
 .idea/
 *.swp
 *.swo
