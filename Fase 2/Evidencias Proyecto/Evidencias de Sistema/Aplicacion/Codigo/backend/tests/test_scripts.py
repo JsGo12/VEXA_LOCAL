@@ -25,6 +25,67 @@ def test_init_env_creates_the_file_once_and_never_overwrites(tmp_path):
     assert target.read_text(encoding="utf-8") == "VEXA_PORT=5200\n"
 
 
+def test_build_env_enables_tailscale_but_leaves_the_ip_for_detection():
+    example = "TAILSCALE_ENABLED=false\nTAILSCALE_BIND_ADDRESS=\nVEXA_PORT=5000"
+    assert init_env.build_env(example, False, tailscale=False) == example + "\n"
+    filled = init_env.build_env(example, False, tailscale=True).splitlines()
+    assert filled == ["TAILSCALE_ENABLED=true", "TAILSCALE_BIND_ADDRESS=", "VEXA_PORT=5000"]
+
+
+def _ts_enabled(target):
+    lines = target.read_text(encoding="utf-8").splitlines()
+    return next(line for line in lines if line.startswith("TAILSCALE_ENABLED="))
+
+
+@pytest.mark.parametrize("answer, expected", [("s", "true"), ("", "false"), ("n", "false")])
+def test_init_env_asks_about_tailscale_when_it_is_detected(tmp_path, monkeypatch, answer, expected):
+    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: "100.101.102.103")
+    monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: True, raising=False)
+    monkeypatch.setattr("builtins.input", lambda _prompt: answer)
+    target = tmp_path / ".env"
+    assert init_env.main(["--target", str(target)]) == 0
+    assert _ts_enabled(target) == f"TAILSCALE_ENABLED={expected}"
+    assert "100.101.102.103" not in target.read_text(encoding="utf-8")   # la IP no se fija
+
+
+def test_init_env_treats_closed_input_as_no(tmp_path, monkeypatch):
+    def closed(_prompt):
+        raise EOFError
+    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: "100.101.102.103")
+    monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: True, raising=False)
+    monkeypatch.setattr("builtins.input", closed)
+    assert init_env.main(["--target", str(tmp_path / ".env")]) == 0
+    assert _ts_enabled(tmp_path / ".env") == "TAILSCALE_ENABLED=false"
+
+
+def test_init_env_does_not_ask_without_tailscale_or_without_a_terminal(tmp_path, monkeypatch):
+    def no_input(_prompt):
+        raise AssertionError("no debe preguntar")
+    monkeypatch.setattr("builtins.input", no_input)
+    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: None)
+    monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: True, raising=False)
+    assert init_env.main(["--target", str(tmp_path / "a.env")]) == 0
+    assert _ts_enabled(tmp_path / "a.env") == "TAILSCALE_ENABLED=false"
+
+    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: "100.101.102.103")
+    monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: False, raising=False)
+    assert init_env.main(["--target", str(tmp_path / "b.env")]) == 0
+    assert _ts_enabled(tmp_path / "b.env") == "TAILSCALE_ENABLED=false"
+
+
+def test_init_env_tailscale_flag_skips_the_question(tmp_path, monkeypatch):
+    def no_input(_prompt):
+        raise AssertionError("no debe preguntar")
+    monkeypatch.setattr("builtins.input", no_input)
+    monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: True, raising=False)
+    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: None)
+    assert init_env.main(["--target", str(tmp_path / "si.env"), "--tailscale", "si"]) == 0
+    assert _ts_enabled(tmp_path / "si.env") == "TAILSCALE_ENABLED=true"
+    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: "100.101.102.103")
+    assert init_env.main(["--target", str(tmp_path / "no.env"), "--tailscale", "no"]) == 0
+    assert _ts_enabled(tmp_path / "no.env") == "TAILSCALE_ENABLED=false"
+
+
 @pytest.fixture
 def server(monkeypatch, tmp_path):
     web = _web_app(monkeypatch, tmp_path)

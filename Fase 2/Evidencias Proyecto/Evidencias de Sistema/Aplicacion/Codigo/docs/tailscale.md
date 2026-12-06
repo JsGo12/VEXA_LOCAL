@@ -52,11 +52,11 @@ Asigna la etiqueta `tag:vexa-server` al equipo servidor. Con esta política solo
 
 ## 4. Configurar VEXA
 
-En `Codigo/.env` del servidor:
+Si el `.env` todavía no existe, `backend\scripts\init_env.py` detecta Tailscale y pregunta si se activa (o usa `--tailscale si`); deja la IP vacía para que se detecte en cada arranque. Si ya existe, en `Codigo/.env` del servidor:
 
 ```dotenv
 TAILSCALE_ENABLED=true
-TAILSCALE_BIND_ADDRESS=100.x.y.z      # vacío = detección automática con `tailscale ip -4`
+TAILSCALE_BIND_ADDRESS=               # vacío (recomendado) = detección automática con `tailscale ip -4`
 TAILSCALE_PORT=5000                   # opcional
 TAILSCALE_HOST=servidor-vexa.tu-red.ts.net   # opcional, si usas el nombre MagicDNS
 ```

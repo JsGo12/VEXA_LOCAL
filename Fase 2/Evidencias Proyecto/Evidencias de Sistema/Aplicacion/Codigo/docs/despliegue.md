@@ -22,10 +22,10 @@ ollama pull llama3.2:1b          # con 16 GB de RAM o más: ollama pull llama3.2
 ollama pull bge-m3
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe backend\scripts\init_env.py
+.\.venv\Scripts\python.exe backend\scripts\init_env.py --tailscale si   # el servidor necesita Tailscale con sesión iniciada
 ```
 
-Edita `Codigo\.env`:
+Edita `Codigo\.env` (con `--tailscale si` ya queda `TAILSCALE_ENABLED=true`):
 
 ```dotenv
 VEXA_ENV=production
