@@ -1,6 +1,6 @@
 # VEXA en Docker
 
-Alternativa al servidor Windows de [despliegue.md](despliegue.md). Archivos, todos en `Codigo/docker/`: `Dockerfile`, `docker-compose.yml`, `Dockerfile.dockerignore` (exclusiones de la imagen; requiere BuildKit, activo por defecto en Docker Desktop) y `.env.docker.example`. El contexto de construcción es `Codigo/`.
+Alternativa al servidor Windows de [despliegue.md](despliegue.md). Archivos, todos en `Codigo/docker/`: `Dockerfile`, `docker-compose.yml`, `Dockerfile.dockerignore` (exclusiones de la imagen; requiere BuildKit, activo por defecto en Docker Desktop), `.env.docker.example` e `iniciar.ps1` (primera puesta en marcha). El contexto de construcción es `Codigo/`.
 
 ## Diseño (por qué así)
 
@@ -26,7 +26,19 @@ Alternativa al servidor Windows de [despliegue.md](despliegue.md). Archivos, tod
 
 ## Uso
 
-Requisitos: Docker Desktop (backend WSL 2) en el PC servidor.
+Requisitos: Docker Desktop (backend WSL 2, Compose 2.24 o superior) en el PC servidor.
+
+### Con el script (recomendado)
+
+```powershell
+Set-Location docker      # desde la carpeta Codigo
+powershell -ExecutionPolicy Bypass -File .\iniciar.ps1                 # modelo de chat llama3.2:1b
+powershell -ExecutionPolicy Bypass -File .\iniciar.ps1 -Modelo llama3.2   # u otro modelo
+```
+
+`iniciar.ps1` hace los pasos de abajo en orden: revisa Docker Desktop (si falta, ofrece instalarlo con winget; si está cerrado, lo abre), crea `.env.docker` si no existe, levanta Tailscale y abre en el navegador el enlace de inicio de sesión, espera la IP 100.x, construye y levanta VEXA y Ollama, descarga los modelos que falten (`-SinModelos` lo omite), espera a que VEXA responda, muestra la contraseña inicial (y borra el archivo cuando confirmas que la anotaste) y termina con la dirección de acceso. Se puede volver a ejecutar sin riesgo: no repite lo que ya está hecho.
+
+### A mano
 
 ```powershell
 Set-Location docker      # desde la carpeta Codigo; todos los comandos docker compose, desde aquí

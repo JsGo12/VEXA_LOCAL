@@ -1,6 +1,8 @@
 # VEXA Local en Docker: Tailscale + Ollama + VEXA en la MISMA red (la del contenedor tailscale).
 #
-#   cd docker                            # desde la carpeta Codigo; ejecuta los comandos aquí
+# Lo más simple: powershell -ExecutionPolicy Bypass -File .\iniciar.ps1 (hace todo lo de abajo).
+# A mano:
+#   cd docker                           # desde la carpeta Codigo; ejecuta los comandos aquí
 #   docker compose up -d --build
 #   docker compose logs tailscale       # primera vez: abre el enlace de inicio de sesión
 #   docker compose exec tailscale tailscale ip -4   # IP 100.x para los PCs de abogados
