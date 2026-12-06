@@ -45,12 +45,14 @@ El sistema tiene 15 permisos asignables y un alcance de datos por caso (asignado
 - Chat por caso con respuestas progresivas y fuentes (documento y página), y asistente transversal para el abogado/a jefe.
 - Seguimiento de casos (estado, avance, notas cifradas y semáforo de plazo) y auditoría de accesos y cambios.
 - Recuperación híbrida (BM25 más búsqueda semántica opcional con bge-m3) y cifrado en reposo de documentos, fragmentos, vectores, chats y resúmenes.
-- Acceso remoto privado opcional con Tailscale.
+- Autenticación de dos factores opcional (códigos de una app autenticadora) para el administrador y el abogado/a jefe, y cierre de sesión por inactividad.
+- Mensajes de equipo por caso, notificaciones y respaldos automáticos cifrados con clave de recuperación.
+- Acceso remoto privado opcional con Tailscale (la IP se detecta sola; `init_env.py` guía la instalación y el inicio de sesión).
 
 ### Fuera del alcance
 
 - Sincronización entre servidores y un servicio central en la nube.
-- Autenticación de dos factores y cifrado integral de los metadatos.
+- Cifrado integral de los metadatos.
 - Uso con expedientes reales.
 
 ## Tecnologías utilizadas
@@ -64,8 +66,8 @@ El sistema tiene 15 permisos asignables y un alcance de datos por caso (asignado
 | Recuperación | BM25 (rank-bm25) y búsqueda semántica fusionadas con RRF |
 | Seguridad | Cifrado Fernet con clave protegida por DPAPI de Windows |
 | Acceso remoto | Tailscale (opcional) |
-| Contenedores | Docker y docker-compose (alternativa de servidor, sin probar) |
-| Pruebas | pytest (122 funciones de prueba en 11 archivos) |
+| Contenedores | Docker y docker-compose con script de puesta en marcha `iniciar.ps1` (alternativa de servidor, sin probar) |
+| Pruebas | pytest (320 casos en 42 archivos) y ruff, ejecutados en GitHub Actions en cada push |
 
 ## Instrucciones para ejecutar el proyecto
 
@@ -100,7 +102,10 @@ En el primer inicio se crea el usuario `admin` con una contraseña aleatoria, es
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q backend\tests
+.\.venv\Scripts\python.exe -m ruff check backend
 ```
+
+GitHub Actions ejecuta lo mismo en Windows en cada push a `main` y en cada pull request (insignia "Pruebas" al inicio de este archivo).
 
 ## Integrantes del equipo
 
@@ -119,7 +124,7 @@ CRISP-DM con enfoque iterativo-incremental, sprints semanales de inspiración Sc
 ```text
 Electron (o navegador)  →  Flask + Waitress (127.0.0.1, opcional IP Tailscale)
                               ├─ permisos y alcance  ─ auditoría
-                              ├─ SQLite (19 tablas, cifrado por columna)
+                              ├─ SQLite (24 tablas, cifrado por columna)
                               ├─ documentos cifrados en disco
                               └─ RAG: lectura de formatos → fragmentos → BM25 + vectores → Ollama (solo loopback)
 ```
@@ -171,8 +176,8 @@ Los documentos están en `Fase 2/Evidencias Proyecto/`, salvo que se indique otr
 
 ## Estado y limitaciones
 
-- Las 122 pruebas automatizadas todavía no se han ejecutado sobre el código reestructurado en Windows.
+- Las 320 pruebas automatizadas pasan en Windows (la de OCR se omite si Tesseract no está instalado) y GitHub Actions las ejecuta en cada push; no requieren Ollama porque lo simulan.
 - La captura de tráfico de red (con y sin Tailscale) y la evaluación de precisión y tiempos están planificadas para S15–S16.
-- El instalador no se ha probado en un Windows limpio, y la imagen de Docker no se ha construido ni probado.
+- El instalador no se ha probado en un Windows limpio, y la imagen de Docker y su script `iniciar.ps1` no se han ejecutado todavía.
 - Algunos metadatos (nombres de usuario, títulos de caso, nombres de archivo y auditoría) no se cifran.
 - Con Tailscale hay comunicación con su servidor de coordinación externo; el modo remoto no equivale a cero conexiones externas.
