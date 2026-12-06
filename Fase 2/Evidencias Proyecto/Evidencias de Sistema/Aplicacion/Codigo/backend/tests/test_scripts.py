@@ -58,32 +58,93 @@ def test_init_env_treats_closed_input_as_no(tmp_path, monkeypatch):
     assert _ts_enabled(tmp_path / ".env") == "TAILSCALE_ENABLED=false"
 
 
-def test_init_env_does_not_ask_without_tailscale_or_without_a_terminal(tmp_path, monkeypatch):
-    def no_input(_prompt):
-        raise AssertionError("no debe preguntar")
-    monkeypatch.setattr("builtins.input", no_input)
-    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: None)
-    monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: True, raising=False)
+class FakeTailscale:
+    """Simula Tailscale, winget y las respuestas del usuario; registra qué se instaló o abrió."""
+
+    def __init__(self, monkeypatch, *, estados=("activo",), ips=(None,), respuestas=(), instala=True,
+                 sesion=True, tty=True):
+        self.estados, self.ips, self.respuestas = list(estados), list(ips), list(respuestas)
+        self.instala, self.sesion, self.acciones, self.preguntas = instala, sesion, [], []
+        monkeypatch.setattr(init_env, "estado_tailscale", lambda: self._next(self.estados))
+        monkeypatch.setattr(init_env, "detectar_tailscale", lambda: self._next(self.ips))
+        monkeypatch.setattr(init_env, "instalar_tailscale", lambda: self._accion("instalar", self.instala))
+        monkeypatch.setattr(init_env, "iniciar_sesion_tailscale", lambda: self._accion("sesion", self.sesion))
+        monkeypatch.setattr(init_env.time, "sleep", lambda _s: None)
+        monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: tty, raising=False)
+        monkeypatch.setattr("builtins.input", self._input)
+
+    @staticmethod
+    def _next(values):
+        return values.pop(0) if len(values) > 1 else values[0]       # el último valor se repite
+
+    def _accion(self, nombre, resultado):
+        self.acciones.append(nombre)
+        return resultado
+
+    def _input(self, prompt):
+        if not self.respuestas:
+            raise AssertionError(f"pregunta inesperada: {prompt}")
+        self.preguntas.append(prompt)
+        return self.respuestas.pop(0)
+
+
+def test_init_env_without_a_terminal_never_asks_nor_installs(tmp_path, monkeypatch):
+    fake = FakeTailscale(monkeypatch, estados=["no_instalado"], ips=[None], tty=False)
+    assert init_env.main(["--target", str(tmp_path / ".env")]) == 0
+    assert _ts_enabled(tmp_path / ".env") == "TAILSCALE_ENABLED=false"
+    assert fake.acciones == []
+
+
+def test_init_env_declining_remote_access_installs_nothing(tmp_path, monkeypatch):
+    fake = FakeTailscale(monkeypatch, estados=["no_instalado"], ips=[None], respuestas=[""])
+    assert init_env.main(["--target", str(tmp_path / ".env")]) == 0
+    assert _ts_enabled(tmp_path / ".env") == "TAILSCALE_ENABLED=false"
+    assert fake.acciones == [] and len(fake.preguntas) == 1
+
+
+def test_init_env_installs_and_logs_in_with_permission_for_each_step(tmp_path, monkeypatch):
+    fake = FakeTailscale(monkeypatch, estados=["no_instalado", "sin_sesion"],
+                         ips=[None, None, "100.101.102.103"], respuestas=["s", "s", "s"])
+    assert init_env.main(["--target", str(tmp_path / ".env")]) == 0
+    assert fake.acciones == ["instalar", "sesion"]
+    assert len(fake.preguntas) == 3                                     # usar Tailscale, instalar, sesión
+    assert _ts_enabled(tmp_path / ".env") == "TAILSCALE_ENABLED=true"
+    assert "100.101.102.103" not in (tmp_path / ".env").read_text(encoding="utf-8")
+
+
+def test_init_env_declining_install_or_login_keeps_tailscale_off(tmp_path, monkeypatch):
+    fake = FakeTailscale(monkeypatch, estados=["no_instalado"], ips=[None], respuestas=["s", "n"])
     assert init_env.main(["--target", str(tmp_path / "a.env")]) == 0
-    assert _ts_enabled(tmp_path / "a.env") == "TAILSCALE_ENABLED=false"
+    assert fake.acciones == [] and _ts_enabled(tmp_path / "a.env") == "TAILSCALE_ENABLED=false"
 
-    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: "100.101.102.103")
-    monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: False, raising=False)
+    fake = FakeTailscale(monkeypatch, estados=["sin_sesion"], ips=[None], respuestas=["s", "n"])
     assert init_env.main(["--target", str(tmp_path / "b.env")]) == 0
-    assert _ts_enabled(tmp_path / "b.env") == "TAILSCALE_ENABLED=false"
+    assert fake.acciones == [] and _ts_enabled(tmp_path / "b.env") == "TAILSCALE_ENABLED=false"
 
 
-def test_init_env_tailscale_flag_skips_the_question(tmp_path, monkeypatch):
-    def no_input(_prompt):
-        raise AssertionError("no debe preguntar")
-    monkeypatch.setattr("builtins.input", no_input)
-    monkeypatch.setattr(init_env.sys.stdin, "isatty", lambda: True, raising=False)
-    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: None)
-    assert init_env.main(["--target", str(tmp_path / "si.env"), "--tailscale", "si"]) == 0
-    assert _ts_enabled(tmp_path / "si.env") == "TAILSCALE_ENABLED=true"
-    monkeypatch.setattr(init_env, "detectar_tailscale", lambda: "100.101.102.103")
+def test_init_env_failed_install_or_pending_approval_keeps_tailscale_off(tmp_path, monkeypatch):
+    fake = FakeTailscale(monkeypatch, estados=["no_instalado"], ips=[None], respuestas=["s", "s"], instala=False)
+    assert init_env.main(["--target", str(tmp_path / "a.env")]) == 0
+    assert fake.acciones == ["instalar"] and _ts_enabled(tmp_path / "a.env") == "TAILSCALE_ENABLED=false"
+
+    fake = FakeTailscale(monkeypatch, estados=["pendiente_aprobacion"], ips=[None], respuestas=["s"])
+    assert init_env.main(["--target", str(tmp_path / "b.env")]) == 0
+    assert fake.acciones == [] and _ts_enabled(tmp_path / "b.env") == "TAILSCALE_ENABLED=false"
+
+
+def test_init_env_tailscale_flag(tmp_path, monkeypatch):
+    # --tailscale no: ni pregunta ni consulta Tailscale.
+    fake = FakeTailscale(monkeypatch, estados=["no_instalado"], ips=["100.101.102.103"])
     assert init_env.main(["--target", str(tmp_path / "no.env"), "--tailscale", "no"]) == 0
-    assert _ts_enabled(tmp_path / "no.env") == "TAILSCALE_ENABLED=false"
+    assert _ts_enabled(tmp_path / "no.env") == "TAILSCALE_ENABLED=false" and fake.acciones == []
+    # --tailscale si sin terminal: lo activa sin instalar nada (VEXA avisará al arrancar).
+    fake = FakeTailscale(monkeypatch, estados=["no_instalado"], ips=[None], tty=False)
+    assert init_env.main(["--target", str(tmp_path / "si.env"), "--tailscale", "si"]) == 0
+    assert _ts_enabled(tmp_path / "si.env") == "TAILSCALE_ENABLED=true" and fake.acciones == []
+    # --tailscale si en una terminal: ofrece el inicio de sesión sin preguntar si se quiere usar.
+    fake = FakeTailscale(monkeypatch, estados=["sin_sesion"], ips=[None, None, "100.101.102.103"], respuestas=["s"])
+    assert init_env.main(["--target", str(tmp_path / "si2.env"), "--tailscale", "si"]) == 0
+    assert _ts_enabled(tmp_path / "si2.env") == "TAILSCALE_ENABLED=true" and fake.acciones == ["sesion"]
 
 
 @pytest.fixture

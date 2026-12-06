@@ -143,8 +143,10 @@ def test_tailscale_enabled_adds_only_the_tailscale_address():
 def test_tailscale_autodetection_and_failure():
     settings = load_settings({"TAILSCALE_ENABLED": "true"}, use_env_file=False)
     assert network.listen_addresses(settings, detect=lambda: "100.64.0.7")[1] == ("100.64.0.7", 5000)
-    with pytest.raises(ConfigError, match="Tailscale"):
-        network.listen_addresses(settings, detect=lambda: None)
+    with pytest.raises(ConfigError, match="falta iniciar sesión"):
+        network.listen_addresses(settings, detect=lambda: None, state=lambda: "sin_sesion")
+    with pytest.raises(ConfigError, match="no está instalado"):
+        network.listen_addresses(settings, detect=lambda: None, state=lambda: "no_instalado")
     with pytest.raises(ConfigError, match="rango"):
         network.listen_addresses(settings, detect=lambda: "8.8.8.8")
 

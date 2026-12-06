@@ -44,3 +44,30 @@ def test_trusted_hosts_include_magicdns_name():
     settings = network.Settings(tailscale_host="vexa.tail1234.ts.net")
     hosts = network.trusted_hosts(settings, [("127.0.0.1", 5000)])
     assert {"vexa.tail1234.ts.net", "vexa", "localhost", "127.0.0.1"} <= set(hosts)
+
+
+def _state(backend_json=None, code=0, cli="tailscale", interface=None):
+    return network.tailscale_state(cli=lambda: cli, run=lambda *_a: (code, backend_json or ""), interface=interface)
+
+
+def test_tailscale_state_reads_the_local_backend_state():
+    assert _state('{"BackendState": "Running"}') == "activo"
+    assert _state('{"BackendState": "NeedsLogin"}') == "sin_sesion"
+    assert _state('{"BackendState": "NeedsMachineAuth"}') == "pendiente_aprobacion"
+    assert _state('{"BackendState": "Stopped"}') == "detenido"
+    assert _state('{"BackendState": "NoState"}') == "iniciando"
+    assert _state('{"BackendState": "Algo nuevo"}') == "desconocido"
+    assert _state("no es json") == "desconocido"
+    assert _state(code=1) == "detenido"                     # el servicio local no responde
+
+
+def test_tailscale_state_without_cli_uses_the_interface():
+    assert _state(cli=None, interface="100.70.0.1") == "activo"     # Docker: sin CLI, con interfaz
+    assert _state(cli=None, interface="") == "no_instalado"
+
+
+def test_every_tailscale_state_has_a_plain_hint():
+    for state in ("no_instalado", "sin_sesion", "pendiente_aprobacion", "detenido", "iniciando", "desconocido"):
+        assert network.tailscale_hint(state) != network.tailscale_hint("otro") or state == "desconocido"
+    assert "tailscale.com/download" in network.tailscale_hint("no_instalado")
+    assert "tailscale up" in network.tailscale_hint("sin_sesion")

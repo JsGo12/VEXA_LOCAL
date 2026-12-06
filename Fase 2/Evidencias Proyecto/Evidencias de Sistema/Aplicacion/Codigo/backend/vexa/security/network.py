@@ -10,6 +10,7 @@ Política:
 from __future__ import annotations
 
 import ipaddress
+import json
 import logging
 import shutil
 import subprocess
@@ -45,6 +46,63 @@ def detect_tailscale_ipv4(timeout: float = 5.0) -> str | None:
     return tailscale_interface_ipv4()
 
 
+TAILSCALE_DOWNLOAD_URL = "https://tailscale.com/download"
+_BACKEND_STATES = {
+    "Running": "activo",
+    "NeedsLogin": "sin_sesion",
+    "NeedsMachineAuth": "pendiente_aprobacion",
+    "Stopped": "detenido",
+    "Starting": "iniciando",
+    "NoState": "iniciando",
+}
+TAILSCALE_HINTS = {
+    "no_instalado": ("Tailscale no está instalado en este equipo. Descárgalo de " + TAILSCALE_DOWNLOAD_URL
+                     + " (o ejecuta: winget install --id Tailscale.Tailscale) e inicia sesión con tu cuenta. "
+                     "En Docker, revisa que el contenedor tailscale esté conectado."),
+    "sin_sesion": ("Tailscale está instalado pero falta iniciar sesión: ejecuta `tailscale up` o usa el icono "
+                   "de Tailscale en la bandeja de Windows."),
+    "pendiente_aprobacion": ("Este equipo inició sesión en Tailscale pero espera que el administrador de la red "
+                             "lo apruebe en la consola de Tailscale."),
+    "detenido": ("Tailscale está detenido: ábrelo desde el menú Inicio o la bandeja (Connect), o ejecuta "
+                 "`tailscale up`."),
+    "iniciando": ("Tailscale todavía está iniciando o no logra conectarse. Espera unos segundos y vuelve a "
+                  "intentar; si sigue así, revisa el icono de Tailscale en la bandeja."),
+    "desconocido": "No se pudo consultar el estado de Tailscale; revisa que esté abierto y con la sesión iniciada.",
+}
+
+
+def _run_tailscale(cli: str, *args: str, timeout: float = 5.0) -> tuple[int, str]:
+    try:
+        done = subprocess.run([cli, *args], capture_output=True, text=True, timeout=timeout, check=False,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        return 1, ""
+    return done.returncode, done.stdout
+
+
+def tailscale_state(cli=tailscale_cli, run=_run_tailscale, interface=None) -> str:
+    """Estado de Tailscale en este equipo: activo, sin_sesion, pendiente_aprobacion, detenido, iniciando,
+    no_instalado o desconocido. Solo consulta el servicio local; no envía datos a ningún lado."""
+    path = cli()
+    if not path:
+        # Sin CLI (p. ej. contenedor Docker que comparte la red de Tailscale): basta la interfaz.
+        found = tailscale_interface_ipv4() if interface is None else interface
+        return "activo" if found else "no_instalado"
+    code, out = run(path, "status", "--json")
+    if code != 0 and not out.strip():
+        return "detenido"                      # el servicio local (tailscaled) no responde
+    try:
+        backend = json.loads(out).get("BackendState", "")
+    except (ValueError, AttributeError):
+        return "desconocido"
+    return _BACKEND_STATES.get(backend, "desconocido")
+
+
+def tailscale_hint(state: str) -> str:
+    """Qué hacer, en lenguaje simple, para dejar Tailscale listo desde el estado dado."""
+    return TAILSCALE_HINTS.get(state, TAILSCALE_HINTS["desconocido"])
+
+
 def tailscale_interface_ipv4(interfaces=None) -> str | None:
     """IPv4 100.x de una interfaz llamada «tailscale…» (tailscale0 en Linux, «Tailscale» en Windows).
 
@@ -66,7 +124,8 @@ def tailscale_interface_ipv4(interfaces=None) -> str | None:
     return None
 
 
-def listen_addresses(settings: Settings, detect=detect_tailscale_ipv4) -> list[tuple[str, int]]:
+def listen_addresses(settings: Settings, detect=detect_tailscale_ipv4,
+                     state=tailscale_state) -> list[tuple[str, int]]:
     """Pares (host, puerto) donde escuchará Waitress. Valida todo antes de abrir sockets."""
     if not is_loopback_host(settings.host):
         raise ConfigError("VEXA_HOST debe ser una dirección de loopback.")
@@ -75,8 +134,8 @@ def listen_addresses(settings: Settings, detect=detect_tailscale_ipv4) -> list[t
         address = settings.tailscale_bind_address or detect()
         if not address:
             raise ConfigError(
-                "TAILSCALE_ENABLED=true pero no se encontró la IP de Tailscale. Inicia sesión en "
-                "Tailscale o define TAILSCALE_BIND_ADDRESS con la IP 100.x de este equipo."
+                "TAILSCALE_ENABLED=true pero no se encontró la IP de Tailscale. " + tailscale_hint(state())
+                + " Para usar VEXA solo en este equipo, pon TAILSCALE_ENABLED=false en el .env."
             )
         if not (is_tailscale_address(address) or is_loopback_host(address)):
             raise ConfigError("La dirección de Tailscale detectada no pertenece al rango privado de Tailscale.")

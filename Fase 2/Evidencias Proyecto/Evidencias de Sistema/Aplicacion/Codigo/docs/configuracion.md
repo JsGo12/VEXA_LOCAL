@@ -53,7 +53,7 @@ VEXA lee su configuración en este orden de prioridad:
 | `web_secret.key` / `VEXA_SECRET_KEY` | Firma las cookies de sesión. | Generada con `secrets.token_hex(32)` y cifrada con el vault, o definida en `.env`. Cambiarla solo cierra sesiones. |
 | `credenciales_admin_inicial.txt` | Contraseña inicial del administrador. | Se escribe una vez; bórrala tras entregarla. |
 
-Al crear el `.env` en una terminal, `init_env.py` detecta si el equipo tiene Tailscale con sesión iniciada; si es así, muestra su IP y pregunta si se activa el acceso remoto (por defecto, no). Solo escribe `TAILSCALE_ENABLED=true`: `TAILSCALE_BIND_ADDRESS` queda vacía para que VEXA detecte la IP en cada arranque. Sin terminal no pregunta y lo deja desactivado; `--tailscale si` o `--tailscale no` deciden sin preguntar.
+Al crear el `.env` en una terminal, `init_env.py` detecta si el equipo tiene Tailscale con sesión iniciada; si es así, muestra su IP y pregunta si se activa el acceso remoto (por defecto, no). Si no está listo, pregunta si se quiere usar y, con permiso en cada paso, lo instala con winget y abre el inicio de sesión (`tailscale up`); ver [tailscale.md](tailscale.md). Solo escribe `TAILSCALE_ENABLED=true`: `TAILSCALE_BIND_ADDRESS` queda vacía para que VEXA detecte la IP en cada arranque. Sin terminal no pregunta y lo deja desactivado; `--tailscale si` o `--tailscale no` deciden sin preguntar.
 
 `init_env.py --generate-secret-key` genera una `VEXA_SECRET_KEY` con `secrets.token_urlsafe(48)`; úsalo solo donde no haya DPAPI, porque el `.env` queda en texto plano.
 

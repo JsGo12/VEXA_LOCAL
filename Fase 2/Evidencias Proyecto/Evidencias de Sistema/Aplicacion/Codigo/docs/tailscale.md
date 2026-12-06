@@ -22,9 +22,13 @@ Equipo servidor                                   Dispositivos autorizados
 
 En el servidor y en cada dispositivo autorizado:
 
-1. Instala Tailscale: <https://tailscale.com/download/windows>.
+1. Instala Tailscale: <https://tailscale.com/download/windows> (o `winget install --id Tailscale.Tailscale`).
 2. Inicia sesión con la cuenta de la organización (`tailscale up` o desde el icono de la bandeja).
 3. En el servidor, anota su IP: `tailscale ip -4` (empieza por `100.`).
+
+En el servidor, `backend\scripts\init_env.py` puede hacer los pasos 1 y 2 al crear el `.env`: detecta si Tailscale falta, está sin sesión o detenido y, preguntando antes de cada paso, lo instala con winget (Windows pide permiso de administrador) y ejecuta `tailscale up`, que abre el navegador para iniciar sesión. El inicio de sesión siempre lo hace la persona con su cuenta; VEXA no guarda claves de acceso de Tailscale.
+
+Si `TAILSCALE_ENABLED=true` y Tailscale no está listo, `run.py` y `run.py --check` dicen qué falta: no instalado, falta iniciar sesión, detenido, iniciando o pendiente de aprobación del administrador de la red.
 
 ## 2. Autorizar dispositivos
 
