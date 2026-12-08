@@ -11,7 +11,7 @@ def test_audit_export_has_headers_and_highlights_denials():
             "sentence": "Ana intentó descargar un documento", "result": "denied", "result_label": "Denegado",
             "reason": "sin permiso", "ip": "127.0.0.1"}
     libro = load_workbook(io.BytesIO(exports.audit_xlsx([fila])))
-    hoja = libro["Auditoría"]
+    hoja = libro["Registro de actividad"]
     assert hoja["A1"].value == "Fecha y hora"
     assert hoja["G2"].value == "sin permiso"
     assert hoja["A2"].fill.fgColor.rgb.endswith("FDE2E4")

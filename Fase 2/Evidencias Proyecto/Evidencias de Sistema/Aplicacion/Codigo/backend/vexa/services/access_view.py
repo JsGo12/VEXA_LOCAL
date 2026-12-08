@@ -13,7 +13,7 @@ from vexa.permissions.catalog import PERMISSIONS, ROLE_PERMISSIONS
 from vexa.services.audit_view import local_time
 
 PERMISSION_GROUPS = [
-    ("Casos", "▤", ["cases.view", "cases.manage", "cases.set_deadline", "cases.update_progress", "cases.add_note",
+    ("Casos", "▤", ["cases.view", "cases.manage", "cases.set_deadline", "cases.delete", "cases.update_progress", "cases.add_note",
                     "cases.message"]),
     ("Documentos", "▤", ["documents.view", "documents.download", "documents.upload"]),
     ("Gestión", "◉", ["users.manage", "teams.manage", "permissions.manage", "audit.view"]),

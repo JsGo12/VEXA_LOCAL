@@ -79,7 +79,7 @@
 .backup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px; }
 .backup-card { padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
 .backup-card h3 { font: 700 13px Manrope, sans-serif; margin: 0; color: #c7d0df; }
-.backup-card .hint { margin: 0; }
+.backup-card .hint { margin: 0; overflow-wrap: anywhere; }
 .backup-big { font: 800 18px Manrope, sans-serif; margin: 2px 0; }
 .backup-big.is-ok { color: var(--green); }
 .backup-big.is-warn { color: #f2c77b; }

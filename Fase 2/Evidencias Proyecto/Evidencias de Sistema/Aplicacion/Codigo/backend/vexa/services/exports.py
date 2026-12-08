@@ -83,7 +83,7 @@ def follow_up_xlsx(data: dict, deadline_labels: dict) -> bytes:
 
 def audit_xlsx(rows: list[dict]) -> bytes:
     wb = Workbook()
-    _sheet(wb, "Auditoría", ["Fecha y hora", "Persona", "Usuario", "Acción", "Qué se hizo", "Resultado", "Motivo", "Origen"],
+    _sheet(wb, "Registro de actividad", ["Fecha y hora", "Persona", "Usuario", "Acción", "Qué se hizo", "Resultado", "Motivo", "Origen"],
            ([r["when"], r["who"], r["username"] or "", r["label"], r["sentence"], r["result_label"],
              r["reason"] if r["result"] != "ok" else "", r["ip"]] for r in rows),
            [19, 22, 14, 22, 70, 11, 30, 16], (RESULT_FILL.get(r["result"]) for r in rows))

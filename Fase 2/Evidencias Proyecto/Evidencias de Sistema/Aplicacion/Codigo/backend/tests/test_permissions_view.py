@@ -48,6 +48,8 @@ def test_document_view_explains_who_can_see_each_document(firm):
 def test_chief_sees_only_cases_and_people_in_scope(firm):
     web, ids = firm
     supervise(web, ids["chief"], ids["lawyer"])
+    _client_as(web, ids["admin"]).post(f"/admin/permissions/users/{ids['chief']}/override",
+                                       data={"permission": "permissions.manage", "effect": "allow", "csrf_token": CSRF})
     chief = _client_as(web, ids["chief"])
     text = chief.get("/admin/permissions?mode=documentos").get_data(as_text=True)
     assert "Despido injustificado" in text and "Fusión confidencial" not in text

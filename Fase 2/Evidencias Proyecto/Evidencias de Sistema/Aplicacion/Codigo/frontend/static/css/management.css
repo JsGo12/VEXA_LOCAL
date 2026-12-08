@@ -49,3 +49,18 @@
 .page-number.is-current { border-color: transparent; color: #fff; background: linear-gradient(120deg, #7779f7, #6266e8); }
 .page-gap { color: var(--muted); padding: 0 2px; }
 .action-btn.is-disabled { opacity: .35; pointer-events: none; }
+
+/* Botón de borrado permanente (Seguimiento) */
+.action-danger { border-color: #ff949466; background: #ff94941a; color: #ffb4b4; }
+.action-danger:hover { background: #ff949433; border-color: var(--red); }
+
+/* Seguimiento: tabla compacta, sin barra horizontal en pantallas normales */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.icon-btn { width: 30px; height: 30px; padding: 0 !important; justify-content: center; font-size: 13px; flex-shrink: 0; }
+.follow-table td { white-space: nowrap; }
+.follow-table td:first-child { white-space: normal; min-width: 160px; }
+.follow-table td:first-child strong { display: block; line-height: 1.35; }
+.follow-table td small { white-space: nowrap; }
+.follow-table td:first-child small { white-space: normal; }
+.follow-table .deadline-badge { font-size: 9px; padding: 2px 8px; }
+.follow-table .row-actions { justify-content: flex-end; gap: 5px; }

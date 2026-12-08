@@ -55,6 +55,7 @@ html[data-theme="light"] .button-quiet { color: var(--muted); border-color: var(
 html[data-theme="light"] .action-btn { color: var(--accent-soft); background: #eef0ff; border-color: #c9ccfb; }
 html[data-theme="light"] .action-btn:hover { background: #e2e5ff; border-color: var(--accent); }
 html[data-theme="light"] .action-btn-primary { color: #fff; background: linear-gradient(120deg, #6466f1, #5154e6); border-color: transparent; }
+html[data-theme="light"] .action-btn-primary:hover, html[data-theme="light"] .action-btn-primary:focus-visible { color: #fff; background: linear-gradient(120deg, #5658ea, #4245d8); border-color: transparent; }
 html[data-theme="light"] .action-btn-ghost { color: var(--muted); background: #fff; border-color: var(--line); }
 html[data-theme="light"] .action-btn-ghost:hover { color: var(--text); background: var(--surface-sunken); }
 html[data-theme="light"] .action-danger { color: var(--red); background: #fdecee; border-color: #f2b8bd; }
@@ -142,3 +143,17 @@ html[data-theme="light"] .case-card:hover { box-shadow: 0 14px 30px #1a234018; }
 html[data-theme="light"] .cc-meta { background: #f4f6fb; }
 html[data-theme="light"] .cc-avatar { color: #1d6b4a; background: #dff3ea; }
 html[data-theme="light"] .cc-avatar.is-team { color: #4c50d6; background: #e8e9ff; }
+
+/* Contraste en tema claro: botones principales, avatares, comando de respaldo y día de hoy en el calendario. */
+html[data-theme="light"] :is(.button-primary, .panel-tabs button.is-active) { color: #fff; background: linear-gradient(120deg, #5b5df0, #4a4de0); }
+html[data-theme="light"] .button-primary:hover { filter: none; background: linear-gradient(120deg, #4f51e6, #3f42d2); }
+html[data-theme="light"] :is(.person-avatar, .account-avatar, .msg-avatar, .pick-avatar, .profile-avatar, .profile-avatar-sm).role-lawyer { background: linear-gradient(140deg, #2f8a62, #1d6446); }
+html[data-theme="light"] :is(.person-avatar, .account-avatar, .msg-avatar, .pick-avatar, .profile-avatar, .profile-avatar-sm).role-chief_lawyer { background: linear-gradient(140deg, #23848c, #16626c); }
+html[data-theme="light"] :is(.person-avatar, .account-avatar, .msg-avatar, .pick-avatar, .profile-avatar, .profile-avatar-sm).role-admin,
+html[data-theme="light"] .admin-tab.is-active .admin-tab-icon { background: linear-gradient(140deg, #6466f1, #4245d8); }
+html[data-theme="light"] .backup-cmd { color: #3b3fc4; border-color: var(--line); }
+html[data-theme="light"] .calendar-day.is-today .calendar-date { color: var(--accent-soft); }
+html[data-theme="light"] :is(.nav-badge, .notif-badge, .tab-badge) { background: #d23a40; }
+
+/* Aviso de chat desactivado en casos cerrados */
+html[data-theme="light"] .chat-closed-note { color: #3d4658; background: #eef1f6; border-color: #9aa5b8; }

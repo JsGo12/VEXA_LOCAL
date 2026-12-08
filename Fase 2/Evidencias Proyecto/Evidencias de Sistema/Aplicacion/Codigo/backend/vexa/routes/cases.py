@@ -404,7 +404,9 @@ def _chat_index(rt, case_id: int, paths: list[str], names: dict[str, str]):
 @login_required
 def case_chat(case_id):
     request_started = time.perf_counter()
-    require_case(case_id, "documents.view")
+    case = require_case(case_id, "documents.view")
+    if case["status"] == "cerrado":                       # un caso cerrado solo conserva su historial
+        return jsonify(ok=False, error="El caso está cerrado: el chat con la IA está desactivado."), 409
     rt = runtime()
     db_path = rt.settings.db_path
     payload = request.get_json(silent=True) or {}

@@ -81,7 +81,7 @@ Start-ScheduledTask -TaskName 'VEXA Servidor'
 | Persona | Qué hace |
 |---|---|
 | Abogado/a | **Mis casos** → abre un caso → chat con la IA, resumen automático, descargas. En **Avance del caso** registra estado, porcentaje y notas. |
-| Administrador | **Seguimiento**: casos por estado, vencidos, vencen en 7 días, casos sin actualizaciones y última actividad. Abre cada caso para leer las notas de avance. **Auditoría**: accesos y denegaciones. |
+| Administrador | **Seguimiento**: casos por estado, vencidos, vencen en 7 días, casos sin actualizaciones y última actividad. Abre cada caso para leer las notas de avance. **Registro de actividad**: accesos y denegaciones. |
 
 ## 6. Pruebas antes de usarlo con casos
 
@@ -90,5 +90,5 @@ Start-ScheduledTask -TaskName 'VEXA Servidor'
 - [ ] El abogado registra un avance y el administrador lo ve en **Seguimiento**.
 - [ ] Desde un equipo **sin** Tailscale, `http://<IP de la red local del servidor>:5000` no responde.
 - [ ] Dos abogados consultan a la vez. Si va lento, usa un modelo más liviano o sube `VEXA_THREADS`.
-- [ ] En **Auditoría** aparecen los inicios de sesión y los accesos denegados.
+- [ ] En **Registro de actividad** aparecen los inicios de sesión y los accesos denegados.
 - [ ] `respaldo.ps1 -Ejecutar -Destino …` y una restauración en una carpeta de prueba (`backup_vexa.py restore … --target C:\prueba`) funcionan.

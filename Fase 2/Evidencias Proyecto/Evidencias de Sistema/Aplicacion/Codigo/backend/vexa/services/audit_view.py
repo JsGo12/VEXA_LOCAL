@@ -30,6 +30,7 @@ ACTION_LABELS = {
     "users.active_change": "Activar o desactivar cuenta",
     "users.password_reset": "Contraseña temporal",
     "users.profile_update": "Perfil actualizado",
+    "users.account_update": "Datos de la cuenta",
     "users.supervision_change": "Abogados a cargo",
     "teams.create": "Equipo creado",
     "teams.members_change": "Integrantes del equipo",
@@ -39,6 +40,7 @@ ACTION_LABELS = {
     "cases.progress_update": "Avance actualizado",
     "cases.note_add": "Nota del abogado",
     "cases.due_date_change": "Cambio de fecha límite",
+    "cases.delete": "Caso eliminado",
     "cases.download": "Expediente descargado",
     "documents.upload": "Documentos agregados",
     "documents.download": "Documento descargado",
@@ -57,7 +59,7 @@ ACTION_LABELS = {
     "settings.chat_model": "Modelo de IA",
     "messages.send": "Mensaje del equipo",
     "exports.follow_up": "Exportación de seguimiento",
-    "exports.audit": "Exportación de auditoría",
+    "exports.audit": "Exportación del registro de actividad",
 }
 RESULT_LABELS = {"ok": "Correcto", "denied": "Denegado", "error": "Error"}
 STATUS = {"pendiente": "Pendiente", "en_curso": "En curso", "en_revision": "En revisión", "cerrado": "Cerrado"}
@@ -194,6 +196,11 @@ def _sentence(row, d: dict[str, Any], n: _Names) -> str:
                 else f"Intentó asignar una contraseña temporal a {n.user(rid)}.")
     if a == "users.profile_update":
         return "Actualizó su nombre visible."
+    if a == "users.account_update":
+        if ok:
+            campos = " y ".join(d.get("campos") or ["datos"])
+            return f"Cambió {campos} de la cuenta de {n.user(rid)}."
+        return f"Intentó cambiar los datos de la cuenta de {n.user(rid)}."
     if a == "users.supervision_change":
         if ok:
             return f"Dejó a cargo de {n.user(rid)} a: {n.people(d.get('abogados'))}."
@@ -224,6 +231,11 @@ def _sentence(row, d: dict[str, Any], n: _Names) -> str:
                 f"{d.get('avance')} %{note}.")
     if a == "cases.note_add":
         return f"Registró una nota de avance en {n.case(rid)}."
+    if a == "cases.delete":
+        if ok:                                  # el título no se guarda: el caso ya no existe para nadie
+            return (f"Eliminó el caso #{rid} con {d.get('documentos', 0)} documento(s), "
+                    "sus notas, mensajes e historial.")
+        return f"Intentó eliminar el caso #{rid}."
     if a == "cases.due_date_change":
         if ok:
             return (f"Cambió la fecha límite de {n.case(rid)} del {_date(d.get('anterior'))} "
@@ -288,7 +300,7 @@ def _sentence(row, d: dict[str, Any], n: _Names) -> str:
     if a == "exports.follow_up":
         return f"Exportó el panel de seguimiento a Excel ({d.get('casos', 0)} caso(s))."
     if a == "exports.audit":
-        return f"Exportó el registro de auditoría a Excel ({d.get('eventos', 0)} evento(s))."
+        return f"Exportó el registro de actividad a Excel ({d.get('eventos', 0)} evento(s))."
     if a == "access.denied":
         perm = PERMISSIONS.get(d.get("intento"))
         target = ""

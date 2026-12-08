@@ -117,6 +117,29 @@ def update_own_name(db_path: Path, user_id: int, name: str) -> str:
     return name
 
 
+def update_account(db_path: Path, user_id: int, name: str, username: str) -> list[str]:
+    """Nombre visible y nombre de usuario de otra cuenta (lo hace quien administra). Devuelve qué cambió."""
+    name, username = " ".join((name or "").split()), (username or "").strip()
+    if not name or not username:
+        raise UserError("Escribe el nombre y el usuario.")
+    if len(name) > 100 or len(username) > 60:
+        raise UserError("El nombre o el usuario son demasiado largos.")
+    if any(c.isspace() for c in username):
+        raise UserError("El usuario no puede tener espacios.")
+    try:
+        with connect(db_path) as db:
+            row = db.execute("SELECT name, username FROM users WHERE id = ?", (user_id,)).fetchone()
+            if row is None:
+                raise UserError("El usuario indicado no existe.")
+            changed = [field for field, old, new in (("nombre", row["name"], name), ("usuario", row["username"], username))
+                       if old != new]
+            if changed:
+                db.execute("UPDATE users SET name = ?, username = ? WHERE id = ?", (name, username, user_id))
+            return changed
+    except sqlite3.IntegrityError as exc:
+        raise UserError("Ese nombre de usuario ya existe.") from exc
+
+
 def profile_details(db_path: Path, user_id: int) -> dict:
     """Datos de la cuenta para «Mi perfil»: fecha de alta, relaciones jefe-abogado y actividad propia."""
     with connect(db_path) as db:

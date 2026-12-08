@@ -20,12 +20,13 @@ Fuente de verdad: `backend/vexa/permissions/catalog.py` (catálogo) y `backend/v
 | `documents.upload` | Agregar documentos a casos de su alcance |
 | `cases.update_progress` | Cambiar estado y porcentaje de avance de casos de su alcance |
 | `cases.add_note` | Registrar notas y evidencias del avance, sin cambiar estado ni porcentaje |
+| `cases.delete` | Eliminar un caso para siempre, con sus documentos, notas, mensajes e historial (solo administrador) |
 | `permissions.manage` | Ajustar permisos, alcances y restricciones documentales |
 | `assistant.use` | Usar el asistente transversal |
 | `assistant.case_access` | El asistente incluye casos asignados o concedidos individualmente |
 | `assistant.team_access` | El asistente incluye casos de sus equipos o de equipos concedidos |
 | `assistant.firm_access` | El asistente incluye casos de su alcance de firma |
-| `audit.view` | Ver la auditoría |
+| `audit.view` | Ver el registro de actividad |
 
 ## Política inicial por rol
 
@@ -38,7 +39,8 @@ Fuente de verdad: `backend/vexa/permissions/catalog.py` (catálogo) y `backend/v
 | `cases.message` (mensajes del equipo en el caso) | ✔ | ✔ | ✔ |
 | `documents.upload` | — | ✔ | ✔ |
 | `cases.set_deadline` (cambiar la fecha límite, en Seguimiento) | — | — | ✔ |
-| `permissions.manage`, `audit.view` | — | ✔ | ✔ |
+| `cases.delete` (eliminar un caso para siempre, en Seguimiento) | — | — | ✔ |
+| `permissions.manage`, `audit.view` | — | — | ✔ |
 | `assistant.use` y `assistant.*_access` | — | ✔ | ✔ |
 
 Alcance de datos inicial:
@@ -46,7 +48,7 @@ Alcance de datos inicial:
 - **Abogado/a jefe**: igual que un abogado, más los casos de los **abogados a su cargo** (vía `supervised`: casos asignados a ellos directamente o a un equipo del que forman parte). El administrador decide quiénes están a su cargo en Administración → «Abogados a cargo de cada abogado jefe»; los abogados que el jefe crea quedan a su cargo automáticamente. **No tiene alcance de firma hasta que un administrador se lo conceda** explícitamente.
 - **Administrador**: concesión explícita `firm` (creada al instalar o por la migración 4, para conservar el comportamiento anterior). Es revocable.
 
-La vista **Permisos** tiene dos modos: *Por persona* (permisos agrupados con su origen y botones «Según rol / Conceder / Denegar», más sus alcances) y *Por documento* (para cada documento: quién puede verlo y por qué, quién tiene el caso pero no lo ve, sus reglas y sus últimas descargas). La explicación usa las mismas reglas que el control de acceso (`services/access_view.py`). El abogado jefe solo ve ahí a sus abogados y los casos de su alcance.
+La vista **Permisos** tiene dos modos: *Por persona* (permisos agrupados con su origen y botones «Según rol / Conceder / Denegar», más sus alcances) y *Por documento* (para cada documento: quién puede verlo y por qué, quién tiene el caso pero no lo ve, sus reglas y sus últimas descargas). La explicación usa las mismas reglas que el control de acceso (`services/access_view.py`). Por rol, **solo el administrador** usa Permisos y el **Registro de actividad** (`permissions.manage`, `audit.view`): el abogado jefe no los tiene, y por eso tampoco puede marcar documentos como restringidos. Si el administrador se los concede a mano, el jefe solo ve ahí a sus abogados y los casos de su alcance.
 
 Los ajustes por usuario (`user_permissions`) conceden o deniegan permisos concretos sobre lo que da el rol; **`deny` siempre gana**.
 
@@ -83,7 +85,7 @@ Se aplica igual a la apertura del caso, la descarga, el chat por expediente (sol
 - El abogado jefe solo arma equipos con abogados a su cargo, solo edita equipos formados únicamente por ellos y solo crea o reasigna casos (dentro de su alcance) hacia ellos o hacia esos equipos. Su panel de administración y de seguimiento muestra solo sus abogados, sus equipos y los casos de su alcance.
 - Solo se pueden **conceder** permisos que uno mismo tiene, y alcances dentro del propio alcance (la firma solo la concede quien la tiene).
 - Restringir documentos exige `permissions.manage` y que el caso esté en el propio alcance.
-- Todo intento denegado queda en la auditoría (`access.denied` o la acción con resultado `denied`).
+- Todo intento denegado queda en el registro de actividad (`access.denied` o la acción con resultado `denied`).
 
 ## Cuentas y sesiones
 

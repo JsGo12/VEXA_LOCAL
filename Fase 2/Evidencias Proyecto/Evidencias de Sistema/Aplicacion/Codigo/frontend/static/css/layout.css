@@ -1,6 +1,8 @@
 /* Navegación principal y piezas comunes añadidas en la reestructuración (complementa base.css). */
-.main-nav { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 auto 0 28px; }
-.main-nav a { color: var(--muted); font-size: 12px; font-weight: 600; padding: 7px 10px; border-radius: 8px; }
+/* Menú en una sola línea: si no cabe, se desliza de lado en vez de partirse en dos filas. */
+.main-nav { display: flex; gap: 2px; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; margin: 0 auto 0 24px; }
+.main-nav::-webkit-scrollbar { display: none; }
+.main-nav a { color: var(--muted); font-size: 12px; font-weight: 600; padding: 7px 9px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
 .main-nav a:hover { color: var(--text); background: #ffffff0d; }
 .hint { color: var(--muted); font-size: 11px; line-height: 1.55; margin: 8px 0; }
 .tag { display: inline-block; font-style: normal; font-size: 9px; padding: 2px 6px; border-radius: 5px; background: #f2c77b1c; color: #f2c77b; border: 1px solid #f2c77b44; }

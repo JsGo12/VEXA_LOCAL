@@ -106,6 +106,34 @@ def reassign_case(db_path: Path, case_id: int, assignment_type: str, assignee_id
                    (user_id, team_id, case_id))
 
 
+def delete_case(db_path: Path, upload_dir: Path, case_id: int) -> int:
+    """Borra el caso y todo lo suyo: documentos cifrados, asignación, avances, mensajes, notificaciones,
+    reglas documentales, concesiones del caso, historial del chat y resumen. Devuelve cuántos documentos tenía."""
+    with connect(db_path) as db:
+        if db.execute("SELECT 1 FROM cases WHERE id = ?", (case_id,)).fetchone() is None:
+            raise CaseError("El caso no existe.")
+        docs = db.execute("SELECT stored_path, sha256 FROM documents WHERE case_id = ?", (case_id,)).fetchall()
+        db.execute("DELETE FROM access_grants WHERE scope_type = 'case' AND scope_id = ?", (case_id,))
+        db.execute("DELETE FROM chat_messages WHERE case_id = ?", (case_id,))
+        db.execute("DELETE FROM case_summaries WHERE case_id = ?", (case_id,))
+        db.execute("DELETE FROM cases WHERE id = ?", (case_id,))       # el resto se borra en cascada
+        for sha in {d["sha256"] for d in docs}:                         # fragmentos que ya nadie usa
+            if db.execute("SELECT 1 FROM documents WHERE sha256 = ?", (sha,)).fetchone() is None:
+                db.execute("DELETE FROM doc_chunks WHERE doc_sha = ?", (sha,))
+                db.execute("DELETE FROM doc_embeddings WHERE doc_sha = ?", (sha,))
+    root = Path(upload_dir).resolve()
+    for d in docs:                                                      # los archivos, después de confirmar
+        stored = Path(d["stored_path"])
+        stored.unlink(missing_ok=True)
+        folder = stored.parent
+        try:
+            if folder.resolve() != root and root in folder.resolve().parents and not any(folder.iterdir()):
+                folder.rmdir()
+        except OSError:
+            pass
+    return len(docs)
+
+
 def add_document(db_path: Path, upload_dir: Path, case_id: int, name: str, content: bytes, uploaded_by: int) -> int:
     storage_dir = Path(upload_dir) / uuid.uuid4().hex
     storage_dir.mkdir(parents=True, exist_ok=True)
@@ -149,7 +177,7 @@ CASE_LIST_SQL = """
 
 def all_cases(db_path: Path):
     with connect(db_path) as db:
-        return db.execute(CASE_LIST_SQL + " ORDER BY c.due_at ASC").fetchall()
+        return db.execute(CASE_LIST_SQL + " ORDER BY (c.status = 'cerrado'), c.due_at ASC").fetchall()
 
 
 def cases_by_ids(db_path: Path, case_ids: Iterable[int]):
@@ -158,7 +186,7 @@ def cases_by_ids(db_path: Path, case_ids: Iterable[int]):
         return []
     with connect(db_path) as db:
         marks = ",".join("?" for _ in ids)
-        return db.execute(CASE_LIST_SQL + f" WHERE c.id IN ({marks}) ORDER BY c.due_at ASC", ids).fetchall()
+        return db.execute(CASE_LIST_SQL + f" WHERE c.id IN ({marks}) ORDER BY (c.status = 'cerrado'), c.due_at ASC", ids).fetchall()
 
 
 def preview_text(document) -> str:
@@ -296,7 +324,7 @@ def follow_up(db_path: Path, soon_days: int = 7, case_ids: Iterable[int] | None 
                (SELECT MAX(created_at) FROM case_updates cu WHERE cu.case_id = c.id) AS last_update,
                (SELECT MAX(created_at) FROM chat_messages m WHERE m.case_id = c.id) AS last_chat,
                (SELECT MAX(uploaded_at) FROM documents d2 WHERE d2.case_id = c.id) AS last_document""")
-            + " ORDER BY c.due_at ASC").fetchall()
+            + " ORDER BY (c.status = 'cerrado'), c.due_at ASC").fetchall()
     if case_ids is not None:
         keep = set(case_ids)
         rows = [r for r in rows if r["id"] in keep]

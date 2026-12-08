@@ -10,29 +10,36 @@
   <div class="panel stat-card stat-ok"><span class="eyebrow">AL DÍA</span><strong>{{ data.cases|length - data.overdue|length - data.due_soon|length }}</strong><span>con plazo holgado o cerrados</span></div>
 </div>
 {% if data.stale %}<div class="flash">{{ data.stale|length }} caso(s) abierto(s) aún no tienen ninguna actualización de avance registrada.</div>{% endif %}
-<div class="table-wrap"><table class="data-table responsive-table"><thead><tr><th>Caso</th><th>Responsable</th><th>Estado</th><th>Avance</th><th>Fecha límite</th><th>Última actualización de avance</th><th>Última actividad</th><th>Acciones</th></tr></thead><tbody>
+<div class="table-wrap"><table class="data-table responsive-table follow-table"><thead><tr><th>Caso</th><th>Responsable</th><th>Estado</th><th>Avance</th><th>Fecha límite</th><th>Actividad</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
 {% for c in data.cases %}<tr class="deadline-{{ c.deadline_state }}">
   <td data-label="Caso"><strong>{{ c.title }}</strong><small>{{ c.reference or ('#' ~ c.id) }} · {{ c.document_count }} documento(s)</small></td>
-  <td data-label="Responsable">{{ ('Equipo ' ~ c.team_name) if c.team_name else c.assignee_name }}</td>
+  <td data-label="Responsable">{% if c.team_name %}{{ c.team_name if (c.team_name|lower).startswith('equipo') else 'Equipo ' ~ c.team_name }}{% else %}{{ c.assignee_name }}{% endif %}</td>
   <td data-label="Estado"><span class="status-pill status-{{ c.status }}">{{ c.status_label }}</span></td>
   <td data-label="Avance"><progress class="progress-meter" max="100" value="{{ c.progress }}">{{ c.progress }} %</progress> {{ c.progress }} %</td>
-  <td data-label="Fecha límite"><span class="deadline-badge">{{ c.due_at.replace('T', ' ') }} · {{ DEADLINE_LABELS[c.deadline_state] }}</span></td>
-  <td data-label="Última actualización">{{ c.last_update or '—' }}</td>
-  <td data-label="Última actividad">{{ c.last_activity or '—' }}</td>
+  <td data-label="Fecha límite"><span class="deadline-badge">{{ DEADLINE_LABELS[c.deadline_state] }}</span><small>{{ c.due_at.replace('T', ' ')[:16] }}</small></td>
+  <td data-label="Actividad">{{ (c.last_activity or '—')[:16] }}<small>{% if c.last_update %}Avance: {{ c.last_update[:16] }}{% else %}Sin avances registrados{% endif %}</small></td>
   <td data-label="Acciones"><div class="row-actions">
     <a class="action-btn action-btn-primary" href="{{ url_for('cases.case_workspace', case_id=c.id) }}">Abrir</a>
-    {% if can('cases.set_deadline') %}<button type="button" class="action-btn" data-open-dialog="due-{{ c.id }}"><span class="action-icon">◷</span>Fecha</button>{% endif %}
-    {% if can('documents.upload') %}<button type="button" class="action-btn action-btn-ghost" data-open-dialog="upload-{{ c.id }}"><span class="action-icon">＋</span>Documentos</button>{% endif %}
+    {% if can('cases.set_deadline') %}<button type="button" class="action-btn icon-btn" data-open-dialog="due-{{ c.id }}" title="Cambiar fecha límite" aria-label="Cambiar fecha límite de {{ c.title }}">◷</button>{% endif %}
+    {% if can('documents.upload') %}<button type="button" class="action-btn action-btn-ghost icon-btn" data-open-dialog="upload-{{ c.id }}" title="Agregar documentos" aria-label="Agregar documentos a {{ c.title }}">＋</button>{% endif %}
+    {% if can('cases.delete') %}<button type="button" class="action-btn action-danger icon-btn" data-open-dialog="delete-{{ c.id }}" title="Eliminar el caso" aria-label="Eliminar {{ c.title }}">✕</button>{% endif %}
   </div></td></tr>
 {% else %}<tr><td data-label="Caso" colspan="8" class="empty-inline">Aún no hay casos.</td></tr>{% endfor %}
 </tbody></table></div>
 
 {# Ventanas emergentes de cada caso: cambiar fecha límite (solo administrador) y agregar documentos. #}
 {% for c in data.cases %}
+{% if can('cases.delete') %}<dialog id="delete-{{ c.id }}" class="action-dialog" aria-label="Eliminar {{ c.title }}"><div class="action-dialog-inner">
+  <div class="action-dialog-head"><div><span class="eyebrow">ELIMINAR CASO</span><h2>{{ c.title }}</h2></div><button type="button" class="action-btn action-btn-ghost" data-close-dialog aria-label="Cerrar">✕</button></div>
+  <form method="post" action="{{ url_for('admin.delete_case', case_id=c.id) }}" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p class="hint">Se borran <strong>para siempre</strong> el caso, sus {{ c.document_count }} documento(s), las notas de avance, los mensajes del equipo y el historial del chat. No se puede deshacer (solo restaurando un respaldo). Si el caso terminó, mejor ciérralo: así queda el historial.</p>
+    <label>Escribe ELIMINAR para confirmar<input name="confirm" autocomplete="off" required pattern="[Ee][Ll][Ii][Mm][Ii][Nn][Aa][Rr]" placeholder="ELIMINAR"></label>
+    <div class="dialog-actions"><button type="button" class="action-btn action-btn-ghost" data-close-dialog>Cancelar</button><button class="action-btn action-danger">Eliminar caso</button></div>
+  </form></div></dialog>{% endif %}
 {% if can('cases.set_deadline') %}<dialog id="due-{{ c.id }}" class="action-dialog" aria-label="Cambiar fecha límite de {{ c.title }}"><div class="action-dialog-inner">
   <div class="action-dialog-head"><div><span class="eyebrow">FECHA LÍMITE</span><h2>{{ c.title }}</h2></div><button type="button" class="action-btn action-btn-ghost" data-close-dialog aria-label="Cerrar">✕</button></div>
   <form method="post" action="{{ url_for('admin.set_due_date', case_id=c.id) }}" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <p class="hint">Actual: <strong>{{ c.due_at.replace('T', ' ') }}</strong>. La nueva fecha debe ser futura y el cambio queda en la auditoría.</p>
+    <p class="hint">Actual: <strong>{{ c.due_at.replace('T', ' ') }}</strong>. La nueva fecha debe ser futura y el cambio queda en el registro de actividad.</p>
     <label>Nueva fecha límite<input type="datetime-local" name="due_at" value="{{ c.due_at }}" required></label>
     <div class="dialog-actions"><button type="button" class="action-btn action-btn-ghost" data-close-dialog>Cancelar</button><button class="action-btn action-btn-primary">Guardar fecha</button></div>
   </form></div></dialog>{% endif %}

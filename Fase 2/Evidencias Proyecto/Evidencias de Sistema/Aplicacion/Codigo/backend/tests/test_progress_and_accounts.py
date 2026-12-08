@@ -6,6 +6,7 @@ import pytest
 
 from helpers import CSRF, PASSWORD, _client_as, _web_app, add_case, add_document, add_user, admin_id
 from vexa.security import vault
+from vexa.services import users as user_service
 
 
 @pytest.fixture
@@ -40,6 +41,53 @@ def test_admin_updates_progress_and_note_is_encrypted(firm):
     page = _client_as(web, ids["lawyer"]).get(f"/case/{ids['case']}").get_data(as_text=True)
     assert "Falta la firma del arrendador." in page and "En revisión" in page
 
+
+
+def test_closed_case_disables_ai_chat_and_goes_last(firm):
+    web, ids = firm
+    admin = _client_as(web, ids["admin"])
+    later = add_case(web, ids["admin"], user_id=ids["lawyer"], title="Herencia")
+    with web.connect_db() as db:                     # el caso cerrado vence antes, pero igual va al final
+        db.execute("UPDATE cases SET due_at = '2030-01-01T10:00' WHERE id = ?", (ids["case"],))
+        db.execute("UPDATE cases SET due_at = '2031-01-01T10:00' WHERE id = ?", (later,))
+    _post(admin, f"/case/{ids['case']}/progress", status="cerrado", progress="100", close_reason="completado")
+    lawyer = _client_as(web, ids["lawyer"])
+    page = lawyer.get(f"/case/{ids['case']}").get_data(as_text=True)
+    assert 'data-closed="1"' in page and "el chat con la IA está desactivado" in page
+    response = lawyer.post(f"/api/case/{ids['case']}/chat", json={"question": "¿Qué dice el contrato?"},
+                           headers={"X-CSRF-Token": CSRF})
+    assert response.status_code == 409 and response.get_json()["ok"] is False
+    listing = lawyer.get("/lawyer").get_data(as_text=True)
+    assert listing.index("Herencia") < listing.index("Arriendo")
+    _post(admin, f"/case/{ids['case']}/progress", status="en_curso", progress="50")  # al reabrir vuelve el chat
+    assert 'data-closed="1"' not in lawyer.get(f"/case/{ids['case']}").get_data(as_text=True)
+
+
+def test_only_admin_deletes_case_with_confirmation_and_everything_goes(firm):
+    web, ids = firm
+    chief = add_user(web, "jefa", "chief_lawyer")
+    with web.connect_db() as db:
+        stored = Path(db.execute("SELECT stored_path FROM documents WHERE case_id = ?", (ids["case"],)).fetchone()[0])
+    assert stored.is_file()
+    path = f"/admin/cases/{ids['case']}/delete"
+    assert _post(_client_as(web, chief), path, confirm="ELIMINAR").status_code == 403      # el jefe no puede
+    assert _post(_client_as(web, ids["lawyer"]), path, confirm="ELIMINAR").status_code == 403
+    admin = _client_as(web, ids["admin"])
+    _post(admin, f"/case/{ids['case']}/notes", note="Nota.")
+    _post(admin, path, confirm="no")                                                     # sin confirmar: no borra
+    with web.connect_db() as db:
+        assert db.execute("SELECT COUNT(*) FROM cases WHERE id = ?", (ids["case"],)).fetchone()[0] == 1
+    assert _post(admin, path, confirm="eliminar").status_code == 302
+    with web.connect_db() as db:
+        for table in ("cases", "documents", "case_assignments", "case_updates"):
+            column = "id" if table == "cases" else "case_id"
+            assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE {column} = ?", (ids["case"],)).fetchone()[0] == 0
+        results = [tuple(r) for r in db.execute("SELECT result, details FROM audit_log WHERE action = 'cases.delete'")]
+    assert not stored.exists() and [r[0] for r in results] == ["denied", "denied", "denied", "ok"][-len(results):]
+    assert results[-1] == ("ok", '{"documentos": 1}')
+    assert _client_as(web, ids["lawyer"]).get(f"/case/{ids['case']}").status_code in (403, 404)
+    text = admin.get("/admin/audit").get_data(as_text=True)
+    assert f"Eliminó el caso #{ids['case']} con 1 documento(s)" in text
 
 def test_lawyer_writes_notes_but_cannot_change_progress(firm):
     web, ids = firm
@@ -217,6 +265,37 @@ def test_admin_reset_password_forces_change_and_chief_cannot_reset_admin(firm):
     _post(_client_as(web, chief), f"/admin/users/{ids['admin']}/password", password="Hackeo123456")
     with web.connect_db() as db:
         assert db.execute("SELECT must_change_password FROM users WHERE id = ?", (ids["admin"],)).fetchone()[0] == 0
+
+
+def test_admin_edits_name_and_username_and_login_uses_new_username(firm):
+    web, ids = firm
+    admin = _client_as(web, ids["admin"])
+    _post(admin, f"/admin/users/{ids['lawyer']}/account", name="  Luis   Pérez ", username="lperez")
+    with web.connect_db() as db:
+        row = db.execute("SELECT name, username FROM users WHERE id = ?", (ids["lawyer"],)).fetchone()
+        audit_row = db.execute("SELECT details FROM audit_log WHERE action = 'users.account_update' "
+                               "AND result = 'ok'").fetchone()
+    assert (row["name"], row["username"]) == ("Luis Pérez", "lperez")
+    assert audit_row is not None and "usuario" in audit_row[0]
+    assert user_service.authenticate(web.db_path, "lperez", PASSWORD)
+    assert not user_service.authenticate(web.db_path, "luis", PASSWORD)
+
+
+def test_account_update_rejects_duplicates_spaces_and_unmanaged_accounts(firm):
+    web, ids = firm
+    admin = _client_as(web, ids["admin"])
+    _post(admin, f"/admin/users/{ids['lawyer']}/account", name="Luis", username="otra")      # ya existe
+    _post(admin, f"/admin/users/{ids['lawyer']}/account", name="Luis", username="luis p")    # con espacio
+    with web.connect_db() as db:
+        assert db.execute("SELECT username FROM users WHERE id = ?", (ids["lawyer"],)).fetchone()[0] == "luis"
+    chief = add_user(web, "jefa", "chief_lawyer")
+    _post(_client_as(web, chief), f"/admin/users/{ids['admin']}/account", name="X", username="hackeado")
+    _post(_client_as(web, chief), f"/admin/users/{ids['lawyer']}/account", name="X", username="hackeado")
+    with web.connect_db() as db:
+        assert db.execute("SELECT COUNT(*) FROM users WHERE username = 'hackeado'").fetchone()[0] == 0
+        denied = db.execute("SELECT COUNT(*) FROM audit_log WHERE action = 'users.account_update' "
+                            "AND result = 'denied'").fetchone()[0]
+    assert denied == 4
 
 
 def test_initial_admin_with_generated_password_must_change_it(monkeypatch, tmp_path):

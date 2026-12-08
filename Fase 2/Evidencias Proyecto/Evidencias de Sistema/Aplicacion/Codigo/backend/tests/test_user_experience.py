@@ -56,7 +56,7 @@ def test_audit_export_uses_plain_language_and_filters(firm):
     admin.get(f"/case/{ids['case']}")
     _client_as(web, ids["other"]).get(f"/case/{ids['case']}")      # acceso denegado
     data = admin.get("/admin/audit/exportar.xlsx?result=denied").data
-    rows = list(load_workbook(io.BytesIO(data))["Auditoría"].iter_rows(min_row=2, values_only=True))
+    rows = list(load_workbook(io.BytesIO(data))["Registro de actividad"].iter_rows(min_row=2, values_only=True))
     assert rows and all(r[5] == "Denegado" for r in rows)
     assert any("sin autorización" in r[4] for r in rows)
     with web.connect_db() as db:
@@ -82,4 +82,4 @@ def test_progress_upload_gets_json_redirect_and_keeps_flash(firm):
 def test_tables_have_mobile_labels(firm):
     web, ids = firm
     page = _client_as(web, ids["admin"]).get("/admin/seguimiento").get_data(as_text=True)
-    assert 'class="data-table responsive-table"' in page and 'data-label="Fecha límite"' in page
+    assert 'class="data-table responsive-table' in page and 'data-label="Fecha límite"' in page

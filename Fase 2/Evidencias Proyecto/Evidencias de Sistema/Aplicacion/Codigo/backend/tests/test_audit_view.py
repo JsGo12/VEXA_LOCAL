@@ -53,8 +53,18 @@ def test_audit_page_shows_plain_language_not_codes(firm):
     assert "Expediente abierto" in text and "Este equipo" in table   # filtro y origen legibles
 
 
-def test_chief_auditor_does_not_see_titles_outside_scope(firm):
+def test_chief_does_not_see_activity_log_by_default(firm):
     web, ids = firm
+    client = _client_as(web, ids["chief"])
+    assert client.get("/admin/audit").status_code == 403
+    assert "Registro de actividad</a>" not in client.get("/cases").get_data(as_text=True)
+
+
+def test_chief_auditor_does_not_see_titles_outside_scope(firm):
+    """Si el administrador le concede audit.view a mano, el jefe igual no ve títulos fuera de su alcance."""
+    web, ids = firm
+    _client_as(web, ids["admin"]).post(f"/admin/permissions/users/{ids['chief']}/override",
+                                       data={"permission": "audit.view", "effect": "allow", "csrf_token": CSRF})
     _client_as(web, ids["admin"]).get(f"/case/{ids['secret_case']}")
     supervise(web, ids["chief"], ids["lawyer"])
     text = _client_as(web, ids["chief"]).get("/admin/audit").get_data(as_text=True)

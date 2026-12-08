@@ -1,7 +1,7 @@
-{% extends 'base.html' %}{% block title %}Auditoría · VEXA{% endblock %}
+{% extends 'base.html' %}{% block title %}Registro de actividad · VEXA{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">{% endblock %}
 {% block content %}
-<div class="page-heading"><div><span class="eyebrow">REGISTRO DE AUDITORÍA</span><h1>Actividad del sistema</h1><p>Inicios de sesión, cambios de cuentas y permisos, accesos a expedientes, descargas, uso del asistente y accesos denegados. No incluye contraseñas ni contenido documental.</p></div>
+<div class="page-heading"><div><span class="eyebrow">REGISTRO DE ACTIVIDAD</span><h1>Actividad del sistema</h1><p>Inicios de sesión, cambios de cuentas y permisos, accesos a expedientes, descargas, uso del asistente y accesos denegados. No incluye contraseñas ni contenido documental.</p></div>
   <div class="toolbar-actions no-print"><a class="action-btn" href="{{ url_for('audit.export', **request.args.to_dict()) }}" title="Exporta los eventos que cumplen los filtros actuales">⤓ Exportar a Excel</a><button type="button" class="action-btn action-btn-ghost" data-print>⎙ Imprimir / PDF</button></div></div>
 <form method="get" class="filter-bar"><label>Acción<select name="action"><option value="">Todas</option>{% for key, label in actions %}<option value="{{ key }}" {% if filters.action == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
   <label>Usuario<select name="user_id"><option value="">Todos</option>{% for u in users %}<option value="{{ u.id }}" {% if filters.user_id == u.id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label>

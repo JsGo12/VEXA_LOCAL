@@ -6,6 +6,7 @@
   const form = document.getElementById('questionForm');
   const input = document.getElementById('questionInput');
   const messages = document.getElementById('chatMessages');
+  const closed = urls.closed === '1';              // caso cerrado: solo se lee el historial
 
   // links: fuentes con enlace al documento (del servidor); sources: solo los textos, si no hay enlaces.
   const addMessage = (text, type, sources = [], links = []) => {
@@ -25,6 +26,7 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (closed) return;
     if (query) { query.stop(); return; }              // el botón dice "Detener" mientras responde
     const question = input.value.trim();
     if (!question) return;
@@ -113,7 +115,7 @@
       bar.hidden = s.state !== 'error';
       if (s.state === 'error') document.getElementById('prepText').textContent = s.message;
     } catch (_) { /* reintento innecesario */ }
-    input.disabled = false;
+    input.disabled = closed;
   };
 
   const pollSummary = async (n = 0) => {

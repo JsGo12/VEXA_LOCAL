@@ -27,7 +27,7 @@
      data-history-url="{{ url_for('cases.case_history', case_id=case.id) }}"
      data-status-url="{{ url_for('cases.case_status', case_id=case.id) }}"
      data-summary-url="{{ url_for('cases.case_summary_api', case_id=case.id) }}"
-     data-ollama-url="{{ url_for('system.ollama_status') }}">
+     data-ollama-url="{{ url_for('system.ollama_status') }}"{% if case.status == 'cerrado' %} data-closed="1"{% endif %}>
   {% if can('cases.message') %}<div class="panel-tabs" role="tablist" aria-label="Conversaciones del caso">
     <button type="button" role="tab" data-panel-tab="ia" class="{{ 'is-active' if open_panel == 'ia' }}" aria-selected="{{ 'true' if open_panel == 'ia' else 'false' }}">✦ Asistente IA</button>
     <button type="button" role="tab" data-panel-tab="mensajes" id="mensajes" class="{{ 'is-active' if open_panel == 'mensajes' }}" aria-selected="{{ 'true' if open_panel == 'mensajes' else 'false' }}">✉ Mensajes del equipo <span class="tab-badge" data-messages-badge {% if not messages_unread %}hidden{% endif %}>{{ messages_unread }}</span></button>
@@ -37,9 +37,10 @@
   <div id="prepBar" class="prep-bar" hidden><div class="prep-track"><div id="prepFill" class="prep-fill"></div></div><span id="prepText"></span></div>
   <div id="chatMessages" class="chat-messages">
     <article class="chat-message assistant-message"><p><strong>Hola, {{ g.user.name }}.</strong> Estoy listo para ayudarte con <strong>{{ case.title }}</strong>. Busco solo en los documentos de este caso que tienes autorizados y te muestro las fuentes.</p><div class="case-context">Documentos disponibles: {% for document in documents %}<span>{{ document.original_name }}</span>{% else %}ninguno{% endfor %}</div></article>
-    {% if documents %}<div class="suggestion-label">Prueba una consulta</div><div class="suggestion-list"><button type="button" data-question="Resume los antecedentes principales de este caso.">Resumen del caso</button><button type="button" data-question="¿Qué fechas y plazos aparecen en los documentos?">Fechas y plazos</button><button type="button" data-question="¿Qué información o documentos faltan en el expediente?">Antecedentes faltantes</button></div>{% endif %}
+    {% if case.status == 'cerrado' %}<p class="chat-closed-note" role="status">🔒 Este caso está cerrado: el chat con la IA está desactivado. Puedes leer las consultas anteriores; si el caso se reabre, el chat vuelve a funcionar.</p>
+    {% elif documents %}<div class="suggestion-label">Prueba una consulta</div><div class="suggestion-list"><button type="button" data-question="Resume los antecedentes principales de este caso.">Resumen del caso</button><button type="button" data-question="¿Qué fechas y plazos aparecen en los documentos?">Fechas y plazos</button><button type="button" data-question="¿Qué información o documentos faltan en el expediente?">Antecedentes faltantes</button></div>{% endif %}
   </div>
-  <form id="questionForm" class="question-form"><input id="questionInput" autocomplete="off" maxlength="2000" placeholder="Pregunta sobre los documentos de este caso..." required><button class="button button-primary">Consultar</button></form>
+  {% set closed = case.status == 'cerrado' %}<form id="questionForm" class="question-form"><input id="questionInput" autocomplete="off" maxlength="2000" placeholder="{{ 'Chat desactivado: el caso está cerrado' if closed else 'Pregunta sobre los documentos de este caso...' }}" required{% if closed %} disabled{% endif %}><button class="button button-primary"{% if closed %} disabled{% endif %}>Consultar</button></form>
   <div class="prototype-note">Las respuestas se basan en los documentos recuperados y requieren revisión profesional.</div>
   </div>
   {% if can('cases.message') %}

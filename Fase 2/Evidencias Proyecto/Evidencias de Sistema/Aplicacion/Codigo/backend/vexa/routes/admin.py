@@ -291,6 +291,26 @@ def set_supervised_lawyers(chief_id):
     return _back("supervision")
 
 
+@bp.post("/cases/<int:case_id>/delete")
+@permission_required("cases.delete")
+def delete_case(case_id):
+    """Borrado permanente (solo administrador). Se pide escribir ELIMINAR para evitar clics accidentales."""
+    rt = runtime()
+    if request.form.get("confirm", "").strip().upper() != "ELIMINAR":
+        audit.record("cases.delete", "denied", resource_type="case", resource_id=case_id, reason="Sin confirmación")
+        flash("Para eliminar el caso escribe ELIMINAR en la confirmación.", "error")
+        return redirect(url_for("admin.follow_up"))
+    try:
+        removed = case_service.delete_case(rt.settings.db_path, rt.settings.upload_dir, case_id)
+        rt.indexer.invalidate_case(case_id)
+        audit.record("cases.delete", "ok", resource_type="case", resource_id=case_id, details={"documentos": removed})
+        flash("Caso eliminado de forma permanente.", "success")
+    except case_service.CaseError as exc:
+        audit.record("cases.delete", "denied", resource_type="case", resource_id=case_id, reason=str(exc))
+        flash(str(exc), "error")
+    return redirect(url_for("admin.follow_up"))
+
+
 @bp.post("/cases/<int:case_id>/due")
 @permission_required("cases.set_deadline")
 def set_due_date(case_id):
@@ -308,6 +328,27 @@ def set_due_date(case_id):
         audit.record("cases.due_date_change", "denied", resource_type="case", resource_id=case_id, reason=str(exc))
         flash(str(exc), "error")
     return redirect(url_for("admin.follow_up"))
+
+
+@bp.post("/users/<int:user_id>/account")
+@permission_required("users.manage")
+def update_account(user_id):
+    settings = runtime().settings
+    try:
+        with connect(settings.db_path) as db:
+            policy.check_can_manage_user(db, g.user, user_id)
+        changed = user_service.update_account(settings.db_path, user_id, request.form.get("name", ""),
+                                              request.form.get("username", ""))
+        if changed:
+            audit.record("users.account_update", "ok", resource_type="user", resource_id=user_id,
+                         details={"campos": changed})
+            flash("Datos de la cuenta actualizados.", "success")
+        else:
+            flash("No hubo cambios en los datos de la cuenta.", "info")
+    except (policy.PolicyError, user_service.UserError) as exc:
+        audit.record("users.account_update", "denied", resource_type="user", resource_id=user_id, reason=str(exc))
+        flash(str(exc), "error")
+    return _back("usuarios")
 
 
 @bp.post("/users/<int:user_id>/password")

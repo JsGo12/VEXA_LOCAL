@@ -129,7 +129,7 @@
           {% else %}<p class="empty-inline">Sin reglas: se aplica el alcance de cada persona.</p>{% endfor %}
           <h4 class="doc-sub">Últimas descargas</h4>
           {% for dl in d.downloads %}<div class="download-row"><span>@{{ dl.who }}</span><small>{{ dl.when }}</small></div>
-          {% else %}<p class="empty-inline">Nadie lo ha descargado (en el período que conserva la auditoría).</p>{% endfor %}
+          {% else %}<p class="empty-inline">Nadie lo ha descargado (en el período que conserva el registro de actividad).</p>{% endfor %}
         </div>
       </div>
       <dialog id="rule-{{ d.id }}" class="action-dialog" aria-label="Nueva regla para {{ d.name }}"><div class="action-dialog-inner">

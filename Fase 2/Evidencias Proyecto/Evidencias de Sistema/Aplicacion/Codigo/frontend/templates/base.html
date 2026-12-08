@@ -26,7 +26,7 @@
       {% if can('users.manage') or can('teams.manage') or can('cases.manage') %}<a href="{{ url_for('admin.dashboard') }}">Administración</a>{% endif %}
       {% if can('cases.manage') %}<a href="{{ url_for('admin.follow_up') }}">Seguimiento</a>{% endif %}
       {% if can('permissions.manage') %}<a href="{{ url_for('access.page') }}">Permisos</a>{% endif %}
-      {% if can('audit.view') %}<a href="{{ url_for('audit.page') }}">Auditoría</a>{% endif %}
+      {% if can('audit.view') %}<a href="{{ url_for('audit.page') }}">Actividad</a>{% endif %}
     </nav>
     <div class="topbar-user"><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" title="Cambiar tema"><span data-theme-icon aria-hidden="true">☀</span></button><a class="notif-bell" href="{{ url_for('notifications.page') }}" data-notif-url="{{ url_for('notifications.unread_api') }}" title="Notificaciones" aria-label="Notificaciones{% if unread_notifications %}: {{ unread_notifications }} sin leer{% endif %}"><span class="notif-icon" aria-hidden="true">🔔</span><span class="notif-badge" data-notif-badge {% if not unread_notifications %}hidden{% endif %}>{{ unread_notifications if unread_notifications < 100 else '99+' }}</span></a><a class="account-link" href="{{ url_for('auth.profile') }}" title="Mi perfil"><span class="account-avatar role-{{ g.user.role }}">{{ ((g.user.name.split()|map('first')|list)[:2]|join|upper) or '?' }}</span><span class="account-name">{{ g.user.name }} <small>{{ ROLE_LABELS.get(g.user.role, g.user.role) }}</small></span></a><form action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-quiet">Cerrar sesión</button></form></div>
     {% endif %}

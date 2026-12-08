@@ -17,7 +17,7 @@ VEXA es una aplicación jurídica **local y privada** para organizar expedientes
 - **Métricas** del estudio para el administrador: casos por estado, vencidos, tiempo promedio de cierre y carga por abogado (Administración > Métricas).
 - **Cuentas**: contraseña temporal obligatoria de cambiar, cambio propio y restablecimiento por el administrador.
 - **Chat por expediente** y **asistente IA transversal** con fuentes verificables (expediente, documento, página).
-- **Auditoría** de accesos, cambios de permisos, descargas y accesos denegados.
+- **Registro de actividad** de accesos, cambios de permisos, descargas y accesos denegados.
 - **Tailscale opcional** para acceso privado desde dispositivos autorizados (nunca Funnel ni puertos públicos).
 
 ## Inicio rápido en Windows

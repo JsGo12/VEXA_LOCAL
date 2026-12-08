@@ -12,6 +12,7 @@ PERMISSIONS = {
     "teams.manage": "Crear equipos y cambiar sus integrantes",
     "cases.manage": "Crear casos, ver su listado y cambiar asignaciones",
     "cases.set_deadline": "Cambiar la fecha límite de los casos",
+    "cases.delete": "Eliminar casos de forma permanente (con sus documentos, notas y mensajes)",
     "cases.view": "Abrir expedientes dentro de su alcance",
     "documents.view": "Leer y consultar (chat/RAG) documentos dentro de su alcance",
     "documents.download": "Descargar documentos dentro de su alcance",
@@ -24,7 +25,7 @@ PERMISSIONS = {
     "assistant.case_access": "Asistente: incluir casos asignados o concedidos individualmente",
     "assistant.team_access": "Asistente: incluir casos de sus equipos o de equipos concedidos",
     "assistant.firm_access": "Asistente: incluir casos de su alcance de firma",
-    "audit.view": "Ver el registro de auditoría",
+    "audit.view": "Ver el registro de actividad (quién hizo qué y cuándo)",
 }
 
 # Permisos funcionales por rol. Ninguno concede DATOS por sí solo: el alcance sobre expedientes se
@@ -32,16 +33,17 @@ PERMISSIONS = {
 ROLE_PERMISSIONS = {
     # El abogado informa cómo va el caso (notas), pero el avance lo fijan el jefe y el administrador.
     "lawyer": frozenset({"cases.view", "documents.view", "documents.download", "cases.add_note", "cases.message"}),
+    # El jefe no ve el registro de actividad ni concede permisos: eso queda en manos del administrador.
     "chief_lawyer": frozenset({
         "users.manage", "teams.manage", "cases.manage", "cases.view", "documents.view",
         "documents.download", "documents.upload", "cases.update_progress", "cases.add_note", "cases.message",
-        "permissions.manage", "assistant.use", "assistant.case_access", "assistant.team_access",
-        "assistant.firm_access", "audit.view",
+        "assistant.use", "assistant.case_access", "assistant.team_access", "assistant.firm_access",
     }),
     # El administrador tiene todos los permisos funcionales; los datos que ve siguen dependiendo de
     # sus concesiones (la `firm` inicial es revocable).
     "admin": frozenset({
-        "users.manage", "teams.manage", "cases.manage", "cases.set_deadline", "cases.view", "documents.view",
+        "users.manage", "teams.manage", "cases.manage", "cases.set_deadline", "cases.delete", "cases.view",
+        "documents.view",
         "documents.download", "documents.upload", "cases.update_progress", "cases.add_note", "cases.message",
         "permissions.manage", "assistant.use", "assistant.case_access", "assistant.team_access",
         "assistant.firm_access", "audit.view",

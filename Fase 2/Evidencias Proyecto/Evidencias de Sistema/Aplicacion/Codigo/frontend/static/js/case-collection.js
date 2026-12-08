@@ -26,7 +26,10 @@
       panels.forEach(panel => {
         const container = panel.matches('table, .table-wrap') ? panel.querySelector('tbody') : panel;
         const items = [...container.querySelectorAll(':scope > [data-item]')];
-        items.sort(compare[sorter?.value || 'due']).forEach(item => {
+        // Los casos cerrados siempre van al final, sea cual sea el orden elegido.
+        const closedLast = (x, y) => (x.dataset.status === 'cerrado') - (y.dataset.status === 'cerrado');
+        const byChoice = compare[sorter?.value || 'due'];
+        items.sort((x, y) => closedLast(x, y) || byChoice(x, y)).forEach(item => {
           const ok = (!wanted.text || item.dataset.title.includes(wanted.text))
             && (!wanted.status || item.dataset.status === wanted.status)
             && (!wanted.deadline || item.dataset.deadline === wanted.deadline)

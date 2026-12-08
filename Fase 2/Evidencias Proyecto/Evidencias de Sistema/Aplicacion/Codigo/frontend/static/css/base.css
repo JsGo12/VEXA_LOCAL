@@ -6,3 +6,5 @@
 @media(max-width:800px){.case-overview{grid-template-columns:1fr}.overview-stats{border-left:0;border-top:1px solid var(--line);padding-top:10px}.case-workspace-heading{align-items:flex-start;gap:12px}.ollama-status{max-width:150px}}
 
 .prep-bar{display:grid;gap:5px;margin:4px 0 8px;font-size:10px;color:var(--muted)}.prep-bar[hidden]{display:none}.prep-track{height:5px;border-radius:99px;background:#ffffff14;overflow:hidden}.prep-fill{height:100%;width:0;background:linear-gradient(90deg,#7779f7,#81d6ac);transition:width .4s}
+.chat-closed-note{align-self:stretch;margin:4px 0 0;padding:10px 12px;border:1px dashed #6b7790;border-radius:9px;background:#8a96ad14;color:#c4ccdb;font-size:11px;line-height:1.55}
+.question-form input:disabled{opacity:.6;cursor:not-allowed}

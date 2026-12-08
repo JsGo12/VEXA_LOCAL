@@ -120,9 +120,27 @@ def test_user_cannot_elevate_own_permissions_or_role(firm):
     assert denied >= 2
 
 
-def test_chief_can_only_grant_what_they_hold(firm):
+def test_chief_cannot_manage_permissions_or_see_activity_log_by_role(firm):
     web, ids = firm
     supervise(web, ids["chief"], ids["other"])
+    client = _client_as(web, ids["chief"])
+    for path in ("/admin/permissions", "/admin/audit"):
+        assert client.get(path).status_code == 403, path
+    client.post(f"/admin/permissions/users/{ids['other']}/grants",
+                data={"scope_type": "case", "scope_id": f"case:{ids['case']}", "csrf_token": CSRF})
+    client.post(f"/admin/permissions/users/{ids['other']}/override",
+                data={"permission": "cases.view", "effect": "deny", "csrf_token": CSRF})
+    with web.connect_db() as db:
+        assert db.execute("SELECT COUNT(*) FROM access_grants WHERE user_id = ?", (ids["other"],)).fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM user_permissions WHERE user_id = ?", (ids["other"],)).fetchone()[0] == 0
+
+
+def test_chief_can_only_grant_what_they_hold(firm):
+    """Si el administrador le concede permissions.manage, el jefe solo concede lo que él mismo tiene."""
+    web, ids = firm
+    supervise(web, ids["chief"], ids["other"])
+    _client_as(web, ids["admin"]).post(f"/admin/permissions/users/{ids['chief']}/override",
+                                       data={"permission": "permissions.manage", "effect": "allow", "csrf_token": CSRF})
     client = _client_as(web, ids["chief"])
     client.post(f"/admin/permissions/users/{ids['other']}/grants", data={"scope_type": "firm", "csrf_token": CSRF})
     client.post(f"/admin/permissions/users/{ids['other']}/grants",
@@ -208,10 +226,13 @@ def test_management_pages_render_for_privileged_roles(firm):
     web, ids = firm
     grant(web, ids["chief"], "firm")
     chief = _client_as(web, ids["chief"])
-    for path in ("/chief", "/admin", "/admin/permissions", f"/admin/permissions?user_id={ids['lawyer']}&case_id={ids['case']}",
-                 "/admin/audit", "/assistant", "/lawyer"):
+    for path in ("/chief", "/admin", "/assistant", "/lawyer"):
         assert chief.get(path).status_code == 200, path
+    for path in ("/admin/permissions", "/admin/audit"):                 # permisos y registro: solo el administrador
+        assert chief.get(path).status_code == 403, path
     admin = _client_as(web, ids["admin"])
+    for path in ("/admin/permissions", f"/admin/permissions?user_id={ids['lawyer']}&case_id={ids['case']}", "/admin/audit"):
+        assert admin.get(path).status_code == 200, path
     assert admin.get("/").headers["Location"].endswith("/admin")
     assert chief.get("/").headers["Location"].endswith("/chief")
     assert _client_as(web, ids["lawyer"]).get("/").headers["Location"].endswith("/lawyer")
