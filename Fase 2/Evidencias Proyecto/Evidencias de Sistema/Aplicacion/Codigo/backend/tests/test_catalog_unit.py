@@ -15,8 +15,9 @@ def test_roles_are_nested():
     assert lawyer <= chief <= admin
 
 
-def test_only_admin_changes_deadlines_and_lawyers_do_not_manage():
-    assert [r for r, p in catalog.ROLE_PERMISSIONS.items() if "cases.set_deadline" in p] == ["admin"]
+def test_chief_and_admin_change_deadlines_and_lawyers_do_not_manage():
+    for permiso in ("cases.set_deadline", "cases.delete"):
+        assert sorted(r for r, p in catalog.ROLE_PERMISSIONS.items() if permiso in p) == ["admin", "chief_lawyer"]
     assert not catalog.ROLE_PERMISSIONS["lawyer"] & catalog.MANAGEMENT_PERMISSIONS
     assert catalog.MANAGEMENT_PERMISSIONS <= set(catalog.PERMISSIONS)
 

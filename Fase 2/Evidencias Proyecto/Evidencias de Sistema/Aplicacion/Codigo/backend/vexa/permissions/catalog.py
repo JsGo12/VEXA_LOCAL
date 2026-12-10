@@ -34,8 +34,10 @@ ROLE_PERMISSIONS = {
     # El abogado informa cómo va el caso (notas), pero el avance lo fijan el jefe y el administrador.
     "lawyer": frozenset({"cases.view", "documents.view", "documents.download", "cases.add_note", "cases.message"}),
     # El jefe no ve el registro de actividad ni concede permisos: eso queda en manos del administrador.
+    # Sí cambia fechas límite y elimina casos, pero solo dentro de su alcance (policy.check_case_manageable).
     "chief_lawyer": frozenset({
-        "users.manage", "teams.manage", "cases.manage", "cases.view", "documents.view",
+        "users.manage", "teams.manage", "cases.manage", "cases.set_deadline", "cases.delete", "cases.view",
+        "documents.view",
         "documents.download", "documents.upload", "cases.update_progress", "cases.add_note", "cases.message",
         "assistant.use", "assistant.case_access", "assistant.team_access", "assistant.firm_access",
     }),

@@ -261,9 +261,9 @@ def check_assignee(db: sqlite3.Connection, actor, assignment_type: str, assignee
 
 
 def check_case_manageable(db: sqlite3.Connection, actor, case_id: int) -> None:
-    """El jefe solo reasigna casos dentro de su alcance."""
+    """El jefe solo reasigna, cambia de plazo o elimina casos dentro de su alcance."""
     if actor["role"] != "admin" and int(case_id) not in case_scope(db, actor):
-        raise PolicyError("Solo puedes reasignar casos dentro de tu alcance.")
+        raise PolicyError("Solo puedes administrar casos dentro de tu alcance.")
 
 
 def check_role_change(db: sqlite3.Connection, actor, target_id: int, new_role: str):

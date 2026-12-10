@@ -63,14 +63,14 @@ def test_closed_case_disables_ai_chat_and_goes_last(firm):
     assert 'data-closed="1"' not in lawyer.get(f"/case/{ids['case']}").get_data(as_text=True)
 
 
-def test_only_admin_deletes_case_with_confirmation_and_everything_goes(firm):
+def test_admin_deletes_case_with_confirmation_and_everything_goes(firm):
     web, ids = firm
-    chief = add_user(web, "jefa", "chief_lawyer")
+    chief = add_user(web, "jefa", "chief_lawyer")                # sin abogados a cargo: el caso no es suyo
     with web.connect_db() as db:
         stored = Path(db.execute("SELECT stored_path FROM documents WHERE case_id = ?", (ids["case"],)).fetchone()[0])
     assert stored.is_file()
     path = f"/admin/cases/{ids['case']}/delete"
-    assert _post(_client_as(web, chief), path, confirm="ELIMINAR").status_code == 403      # el jefe no puede
+    _post(_client_as(web, chief), path, confirm="ELIMINAR")                              # fuera de su alcance
     assert _post(_client_as(web, ids["lawyer"]), path, confirm="ELIMINAR").status_code == 403
     admin = _client_as(web, ids["admin"])
     _post(admin, f"/case/{ids['case']}/notes", note="Nota.")
@@ -187,16 +187,9 @@ def test_follow_up_traffic_light_marks_overdue_soon_and_on_time(firm):
     assert 'class="deadline-vencido"' in text and 'class="deadline-pronto"' in text and 'class="deadline-al_dia"' in text
 
 
-def test_only_admin_changes_due_date_and_it_is_audited(firm):
-    from helpers import grant
+def test_admin_changes_due_date_and_it_is_audited(firm):
     web, ids = firm
-    chief = add_user(web, "jefa", role="chief_lawyer")
-    grant(web, chief, "firm")
     path = f"/admin/cases/{ids['case']}/due"
-    # El abogado jefe ve el seguimiento pero no puede cambiar plazos (ni ve el formulario).
-    chief_client = _client_as(web, chief)
-    assert 'name="due_at"' not in chief_client.get("/admin/seguimiento").get_data(as_text=True)
-    assert _post(chief_client, path, due_at="2099-06-01T10:00").status_code == 403
     assert _post(_client_as(web, ids["lawyer"]), path, due_at="2099-06-01T10:00").status_code == 403
     admin = _client_as(web, ids["admin"])
     assert 'name="due_at"' in admin.get("/admin/seguimiento").get_data(as_text=True)
@@ -210,6 +203,30 @@ def test_only_admin_changes_due_date_and_it_is_audited(firm):
         assert db.execute("SELECT due_at FROM cases WHERE id = ?", (ids["case"],)).fetchone()[0] == "2099-06-01T10:00"
         rows = db.execute("SELECT result FROM audit_log WHERE action = 'cases.due_date_change'").fetchall()
     assert [r[0] for r in rows].count("ok") == 1 and [r[0] for r in rows].count("denied") == 2
+
+
+def test_chief_changes_due_date_and_deletes_only_cases_in_scope(firm):
+    from helpers import supervise
+    web, ids = firm
+    chief = add_user(web, "jefa", role="chief_lawyer")
+    supervise(web, chief, ids["lawyer"])                        # Arriendo es de su abogado; el otro caso no
+    outside = add_case(web, ids["admin"], user_id=ids["other"], title="Ajeno")
+    client = _client_as(web, chief)
+    page = client.get("/admin/seguimiento").get_data(as_text=True)
+    assert 'name="due_at"' in page and 'name="confirm"' in page and "Ajeno" not in page
+    _post(client, f"/admin/cases/{outside}/due", due_at="2099-06-01T10:00")
+    _post(client, f"/admin/cases/{outside}/delete", confirm="ELIMINAR")
+    _post(client, f"/admin/cases/{ids['case']}/due", due_at="2099-07-01T10:00")
+    with web.connect_db() as db:
+        assert db.execute("SELECT due_at FROM cases WHERE id = ?", (outside,)).fetchone()[0] == "2099-01-01T00:00"
+        assert db.execute("SELECT due_at FROM cases WHERE id = ?", (ids["case"],)).fetchone()[0] == "2099-07-01T10:00"
+    _post(client, f"/admin/cases/{ids['case']}/delete", confirm="ELIMINAR")
+    with web.connect_db() as db:
+        assert [r[0] for r in db.execute("SELECT id FROM cases")] == [outside]
+        results = sorted((r[0], r[1]) for r in db.execute(
+            "SELECT action, result FROM audit_log WHERE action IN ('cases.due_date_change', 'cases.delete')"))
+    assert results == [("cases.delete", "denied"), ("cases.delete", "ok"),
+                       ("cases.due_date_change", "denied"), ("cases.due_date_change", "ok")]
 
 
 # --------------------------------------------------------------- contraseñas

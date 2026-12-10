@@ -78,7 +78,7 @@ def test_follow_up_uses_action_buttons_and_dialogs(firm):
     assert "button button-quiet" not in table and 'class="row-actions"' in table   # sin los botones antiguos
     supervise(web, ids["chief"], ids["lawyer"])
     chief_text = _client_as(web, ids["chief"]).get("/admin/seguimiento").get_data(as_text=True)
-    assert 'id="due-' not in chief_text and f'data-open-dialog="upload-{ids["case"]}"' in chief_text
+    assert f'id="due-{ids["case"]}"' in chief_text and f'data-open-dialog="upload-{ids["case"]}"' in chief_text
 
 
 # ------------------------------------------------- documentos en casos existentes

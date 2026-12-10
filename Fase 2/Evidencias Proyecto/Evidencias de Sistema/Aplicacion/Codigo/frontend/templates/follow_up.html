@@ -27,7 +27,7 @@
 {% else %}<tr><td data-label="Caso" colspan="8" class="empty-inline">Aún no hay casos.</td></tr>{% endfor %}
 </tbody></table></div>
 
-{# Ventanas emergentes de cada caso: cambiar fecha límite (solo administrador) y agregar documentos. #}
+{# Ventanas emergentes de cada caso: cambiar fecha límite y eliminar (administrador o jefe, en su alcance) y agregar documentos. #}
 {% for c in data.cases %}
 {% if can('cases.delete') %}<dialog id="delete-{{ c.id }}" class="action-dialog" aria-label="Eliminar {{ c.title }}"><div class="action-dialog-inner">
   <div class="action-dialog-head"><div><span class="eyebrow">ELIMINAR CASO</span><h2>{{ c.title }}</h2></div><button type="button" class="action-btn action-btn-ghost" data-close-dialog aria-label="Cerrar">✕</button></div>

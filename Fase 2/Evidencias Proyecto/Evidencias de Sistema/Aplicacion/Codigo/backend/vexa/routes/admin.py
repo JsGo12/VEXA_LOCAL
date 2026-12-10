@@ -294,18 +294,20 @@ def set_supervised_lawyers(chief_id):
 @bp.post("/cases/<int:case_id>/delete")
 @permission_required("cases.delete")
 def delete_case(case_id):
-    """Borrado permanente (solo administrador). Se pide escribir ELIMINAR para evitar clics accidentales."""
+    """Borrado permanente (administrador, o jefe en casos de su alcance). Se pide escribir ELIMINAR."""
     rt = runtime()
     if request.form.get("confirm", "").strip().upper() != "ELIMINAR":
         audit.record("cases.delete", "denied", resource_type="case", resource_id=case_id, reason="Sin confirmación")
         flash("Para eliminar el caso escribe ELIMINAR en la confirmación.", "error")
         return redirect(url_for("admin.follow_up"))
     try:
+        with connect(rt.settings.db_path) as db:
+            policy.check_case_manageable(db, g.user, case_id)
         removed = case_service.delete_case(rt.settings.db_path, rt.settings.upload_dir, case_id)
         rt.indexer.invalidate_case(case_id)
         audit.record("cases.delete", "ok", resource_type="case", resource_id=case_id, details={"documentos": removed})
         flash("Caso eliminado de forma permanente.", "success")
-    except case_service.CaseError as exc:
+    except (case_service.CaseError, policy.PolicyError) as exc:
         audit.record("cases.delete", "denied", resource_type="case", resource_id=case_id, reason=str(exc))
         flash(str(exc), "error")
     return redirect(url_for("admin.follow_up"))
@@ -314,8 +316,10 @@ def delete_case(case_id):
 @bp.post("/cases/<int:case_id>/due")
 @permission_required("cases.set_deadline")
 def set_due_date(case_id):
-    """Solo el administrador (rol) cambia la fecha límite; se audita la fecha anterior y la nueva."""
+    """Administrador o jefe (en casos de su alcance) cambian la fecha límite; se audita la anterior y la nueva."""
     try:
+        with connect(runtime().settings.db_path) as db:
+            policy.check_case_manageable(db, g.user, case_id)
         due_at = case_service.parse_due_date(request.form.get("due_at", "").strip())
         previous = case_service.set_due_date(runtime().settings.db_path, case_id, due_at)
         notification_service.due_date_changed(runtime().settings.db_path, case_id, g.user["id"], due_at)
@@ -324,7 +328,7 @@ def set_due_date(case_id):
         audit.record("cases.due_date_change", "ok", resource_type="case", resource_id=case_id,
                      details={"anterior": previous, "nueva": due_at})
         flash("Fecha límite actualizada.", "success")
-    except case_service.CaseError as exc:
+    except (case_service.CaseError, policy.PolicyError) as exc:
         audit.record("cases.due_date_change", "denied", resource_type="case", resource_id=case_id, reason=str(exc))
         flash(str(exc), "error")
     return redirect(url_for("admin.follow_up"))

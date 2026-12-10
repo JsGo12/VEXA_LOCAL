@@ -20,7 +20,7 @@ Fuente de verdad: `backend/vexa/permissions/catalog.py` (catálogo) y `backend/v
 | `documents.upload` | Agregar documentos a casos de su alcance |
 | `cases.update_progress` | Cambiar estado y porcentaje de avance de casos de su alcance |
 | `cases.add_note` | Registrar notas y evidencias del avance, sin cambiar estado ni porcentaje |
-| `cases.delete` | Eliminar un caso para siempre, con sus documentos, notas, mensajes e historial (solo administrador) |
+| `cases.delete` | Eliminar un caso para siempre, con sus documentos, notas, mensajes e historial (el jefe, solo en su alcance) |
 | `permissions.manage` | Ajustar permisos, alcances y restricciones documentales |
 | `assistant.use` | Usar el asistente transversal |
 | `assistant.case_access` | El asistente incluye casos asignados o concedidos individualmente |
@@ -38,8 +38,8 @@ Fuente de verdad: `backend/vexa/permissions/catalog.py` (catálogo) y `backend/v
 | `cases.add_note` (notas y evidencias) | ✔ | ✔ | ✔ |
 | `cases.message` (mensajes del equipo en el caso) | ✔ | ✔ | ✔ |
 | `documents.upload` | — | ✔ | ✔ |
-| `cases.set_deadline` (cambiar la fecha límite, en Seguimiento) | — | — | ✔ |
-| `cases.delete` (eliminar un caso para siempre, en Seguimiento) | — | — | ✔ |
+| `cases.set_deadline` (cambiar la fecha límite, en Seguimiento) | — | ✔ (su alcance) | ✔ |
+| `cases.delete` (eliminar un caso para siempre, en Seguimiento) | — | ✔ (su alcance) | ✔ |
 | `permissions.manage`, `audit.view` | — | — | ✔ |
 | `assistant.use` y `assistant.*_access` | — | ✔ | ✔ |
 
